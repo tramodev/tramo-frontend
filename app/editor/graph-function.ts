@@ -22,7 +22,9 @@ const WRAPPERS: Record<string, [string, Fn | null]> = {
 
 class Unsupported extends Error {}
 
-const describe = (node: TexNode | undefined) => node?.text ?? node?.name ?? node?.type ?? 'end of formula';
+const rejected = (node: TexNode | undefined) => node?.type === 'color' && Array.isArray(node.body) && node.body[0]?.type === 'text'
+  ? (node.body[0].body as TexNode[]).map(letter => letter.text).join('') : null;
+const describe = (node: TexNode | undefined) => rejected(node) ?? node?.text ?? node?.name ?? node?.type ?? 'end of formula';
 
 const WORDS = [...Object.keys(FUNCTIONS).map(name => name.slice(1)), 'pi'].sort((a, b) => b.length - a.length);
 
@@ -151,7 +153,7 @@ function expression(nodes: TexNode[]): Fn {
       const b = expression(children(node.base)), p = expression(children(node.sup));
       return x => b(x) ** p(x);
     }
-    if (node.type === 'ordgroup' || node.type === 'styling') return expression(children(node.body));
+    if (node.type === 'ordgroup' || node.type === 'styling' || node.type === 'color' && !rejected(node)) return expression(children(node.body));
     if (node.type === 'leftright') {
       const inner = expression(children(node.body)), wrap = WRAPPERS[node.left!]?.[1];
       return wrap ? x => wrap(inner(x)) : inner;

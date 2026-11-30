@@ -74,6 +74,8 @@ test.each(['y', 'x + y', '\\int x', 'x <', 'x_1', '', 'f(x) =', '(x', '\\frac{x'
 test.each([
   ['10_2', 'Subscripts are not supported.'],
   ['\\lfloor x \\rceil', 'Missing closing \\rfloor.'],
+  ['\\href{https://example.com}{x}', 'Cannot graph \\href.'],
+  ['\\url{https://example.com}', 'Cannot graph \\url.'],
 ])('%s explains what cannot be graphed', (source, message) => {
   expect(compileGraph(source)).toEqual({ fn: null, error: message });
 });
