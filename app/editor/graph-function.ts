@@ -17,6 +17,7 @@ const TIMES = new Set(['*', '\\cdot', '\\times']);
 const DIVIDE = new Set(['/', '\\div']);
 const WRAPPERS: Record<string, [string, Fn | null]> = {
   '(': [')', null], '[': [']', null], '|': ['|', Math.abs], '\\vert': ['\\vert', Math.abs], '\\lvert': ['\\rvert', Math.abs],
+  '\\lfloor': ['\\rfloor', Math.floor], '\\lceil': ['\\rceil', Math.ceil],
 };
 
 class Unsupported extends Error {}

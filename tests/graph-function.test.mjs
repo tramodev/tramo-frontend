@@ -54,6 +54,11 @@ test.each([
   ['\\sin(x)^2', 1, Math.sin(1) ** 2],
   ['|x-1|^2', 3, 4],
   ['\\left(x+1\\right)^2', 2, 9],
+  ['\\lfloor x \\rfloor', 1.5, 1],
+  ['\\lfloor x \\rfloor', -1.5, -2],
+  ['\\lceil x \\rceil', 1.5, 2],
+  ['\\left\\lfloor x \\right\\rfloor', 2.7, 2],
+  ['\\lfloor x \\rfloor^2', 2.5, 4],
 ])('%s at x=%d', (source, x, expected) => {
   if (Number.isNaN(expected)) expect(compileGraph(source).fn).toBeNull();
   else expect(at(source, x)).toBeCloseTo(expected, 10);
@@ -68,6 +73,7 @@ test.each(['y', 'x + y', '\\int x', 'x <', 'x_1', '', 'f(x) =', '(x', '\\frac{x'
 
 test.each([
   ['10_2', 'Subscripts are not supported.'],
+  ['\\lfloor x \\rceil', 'Missing closing \\rfloor.'],
 ])('%s explains what cannot be graphed', (source, message) => {
   expect(compileGraph(source)).toEqual({ fn: null, error: message });
 });
