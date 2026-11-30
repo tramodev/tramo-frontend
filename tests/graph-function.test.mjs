@@ -46,6 +46,14 @@ test.each([
   ['sqrt(x)', 4, 2],
   ['abs(x - 3)', 1, 2],
   ['y', 0, NaN],
+  ['10^2', 0, 100],
+  ['1.5^2', 0, 2.25],
+  ['0.5^x', 1, 0.5],
+  ['2^{10}x', 1, 1024],
+  ['(x+1)^2', 2, 9],
+  ['\\sin(x)^2', 1, Math.sin(1) ** 2],
+  ['|x-1|^2', 3, 4],
+  ['\\left(x+1\\right)^2', 2, 9],
 ])('%s at x=%d', (source, x, expected) => {
   if (Number.isNaN(expected)) expect(compileGraph(source).fn).toBeNull();
   else expect(at(source, x)).toBeCloseTo(expected, 10);
@@ -56,6 +64,12 @@ test.each(['y', 'x + y', '\\int x', 'x <', 'x_1', '', 'f(x) =', '(x', '\\frac{x'
   expect(fn).toBeNull();
   expect(typeof error).toBe('string');
   expect(error.length).toBeGreaterThan(0);
+});
+
+test.each([
+  ['10_2', 'Subscripts are not supported.'],
+])('%s explains what cannot be graphed', (source, message) => {
+  expect(compileGraph(source)).toEqual({ fn: null, error: message });
 });
 
 test('katex parse tree keeps the shape the evaluator relies on', () => {

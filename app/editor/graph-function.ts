@@ -15,6 +15,9 @@ const FUNCTIONS: Record<string, Fn> = {
 const CONSTANTS: Record<string, number> = { e: Math.E, '\\pi': Math.PI };
 const TIMES = new Set(['*', '\\cdot', '\\times']);
 const DIVIDE = new Set(['/', '\\div']);
+const WRAPPERS: Record<string, [string, Fn | null]> = {
+  '(': [')', null], '[': [']', null], '|': ['|', Math.abs], '\\vert': ['\\vert', Math.abs], '\\lvert': ['\\rvert', Math.abs],
+};
 
 class Unsupported extends Error {}
 
@@ -39,9 +42,12 @@ function words(nodes: TexNode[]): TexNode[] {
   return result;
 }
 
+const trailing = (node: TexNode) => node.type === 'supsub' && node.base && (node.base.type === 'textord' && /^[\d.|]$/.test(node.base.text!) || node.base.type === 'atom' && node.base.family === 'close');
+
 function children(node: TexNode | TexNode[] | null | undefined): TexNode[] {
   if (!node) return [];
-  if (Array.isArray(node)) return words(node.filter(child => child.type !== 'kern' && child.type !== 'spacing'));
+  if (Array.isArray(node)) return words(node.filter(child => child.type !== 'kern' && child.type !== 'spacing'))
+    .flatMap(child => trailing(child) ? [child.base!, { type: 'power', sup: child.sup, sub: child.sub }] : [child]);
   return node.type === 'ordgroup' ? children(node.body) : [node];
 }
 
@@ -91,7 +97,29 @@ function expression(nodes: TexNode[]): Fn {
     return arg;
   };
 
+  const power = (base: Fn): Fn => {
+    let result = base;
+    while (peek()?.type === 'power') {
+      const { sup } = nodes[at++];
+      if (!sup) throw new Unsupported('Subscripts are not supported.');
+      const b = result, p = expression(children(sup));
+      result = x => b(x) ** p(x);
+    }
+    return result;
+  };
+
+  const opens = (node = peek()) => node?.type === 'atom' && node.family === 'open' || node?.type === 'textord' && node.text === '|';
+
+  const group = (): Fn => {
+    const [closer, wrap] = WRAPPERS[nodes[at++].text!] ?? [null, null];
+    const inner = sum();
+    const close = nodes[at++];
+    if (closer ? close?.text !== closer : close?.family !== 'close') throw new Unsupported(`Missing closing ${closer ?? 'parenthesis'}.`);
+    return wrap ? x => wrap(inner(x)) : inner;
+  };
+
   const factor = (): Fn => {
+    if (opens()) return power(group());
     const node = nodes[at++];
     if (!node) throw new Unsupported('The formula ends too early.');
     if (node.type === 'textord' && /^[\d.]$/.test(node.text!)) {
@@ -99,22 +127,17 @@ function expression(nodes: TexNode[]): Fn {
       while (peek()?.type === 'textord' && /^[\d.]$/.test(peek().text!)) digits += nodes[at++].text;
       const value = Number(digits);
       if (Number.isNaN(value)) throw new Unsupported(`"${digits}" is not a number.`);
-      return () => value;
+      return power(() => value);
     }
     if (node.type === 'mathord') {
       if (node.text === 'x') return x => x;
       if (node.text! in CONSTANTS) { const value = CONSTANTS[node.text!]; return () => value; }
       throw new Unsupported(`Only x can be a variable, found ${node.text}.`);
     }
-    if (node.type === 'atom' && node.family === 'open' || node.type === 'textord' && node.text === '|') {
-      const abs = node.text === '|';
-      const inner = sum();
-      const close = nodes[at++];
-      if (abs ? close?.text !== '|' : close?.family !== 'close') throw new Unsupported(`Missing closing ${abs ? '|' : 'parenthesis'}.`);
-      return abs ? x => Math.abs(inner(x)) : inner;
-    }
     if (node.type === 'op' && node.name! in FUNCTIONS) {
-      const f = FUNCTIONS[node.name!], a = argument();
+      const f = FUNCTIONS[node.name!];
+      if (opens()) { const a = group(); return power(x => f(a(x))); }
+      const a = argument();
       return x => f(a(x));
     }
     if (node.type === 'supsub' && node.base?.type === 'op' && node.base.name! in FUNCTIONS) {
@@ -129,9 +152,8 @@ function expression(nodes: TexNode[]): Fn {
     }
     if (node.type === 'ordgroup' || node.type === 'styling') return expression(children(node.body));
     if (node.type === 'leftright') {
-      const inner = expression(children(node.body));
-      if (node.left === '|' || node.left === '\\vert' || node.left === '\\lvert') return x => Math.abs(inner(x));
-      return inner;
+      const inner = expression(children(node.body)), wrap = WRAPPERS[node.left!]?.[1];
+      return wrap ? x => wrap(inner(x)) : inner;
     }
     if (node.type === 'genfrac' && node.numer && node.denom) {
       const n = expression(children(node.numer)), d = expression(children(node.denom));
