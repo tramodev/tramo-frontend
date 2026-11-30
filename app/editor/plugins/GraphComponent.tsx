@@ -5,6 +5,7 @@
 import * as React from 'react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import katex from 'katex';
+import { ZoomIn, ZoomOut } from 'lucide-react';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection';
 import { mergeRegister } from '@lexical/utils';
@@ -48,18 +49,18 @@ interface GraphComponentProps {
 const WIDTH = 480;
 const HEIGHT = 280;
 const DOMAIN = 10;
-const SAMPLES = 480;
+const ZOOM = [-10, 6];
 
 function graphOf(equation: string) {
   if (equation.length > 10000) return { fn: null, error: 'Graphs must not exceed 10,000 characters. Shorten this function to save it.' };
   return compileGraph(equation);
 }
 
-function draw(fn: (x: number) => number) {
-  const plotted = plot(fn, DOMAIN, SAMPLES);
+function draw(fn: (x: number) => number, domain: number) {
+  const plotted = plot(fn, domain);
   if (!plotted) return null;
   const { segments, low, high } = plotted;
-  const sx = (x: number) => ((x + DOMAIN) / (2 * DOMAIN)) * WIDTH;
+  const sx = (x: number) => ((x + domain) / (2 * domain)) * WIDTH;
   const sy = (y: number) => HEIGHT - ((y - low) / (high - low)) * HEIGHT;
   return {
     segments: segments.map(points => points.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(' ')),
@@ -69,10 +70,12 @@ function draw(fn: (x: number) => number) {
 
 const label = (value: number) => Number(value.toPrecision(3)).toString();
 
-function GraphView({ equation }: { equation: string }) {
+function GraphView({ equation, zoomable = false }: { equation: string; zoomable?: boolean }) {
   const formulaRef = useRef<HTMLDivElement | null>(null);
+  const [zoom, setZoom] = useState(0);
+  const domain = DOMAIN * 2 ** zoom;
   const { fn } = useMemo(() => graphOf(equation), [equation]);
-  const drawn = useMemo(() => (fn ? draw(fn) : null), [fn]);
+  const drawn = useMemo(() => (fn ? draw(fn, domain) : null), [fn, domain]);
 
   useEffect(() => {
     const target = formulaRef.current;
@@ -84,17 +87,28 @@ function GraphView({ equation }: { equation: string }) {
   return (
     <>
       <div ref={formulaRef} className="editor-graph-formula" />
-      {drawn ? (
-        <svg className="editor-graph-plot" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`Graph of ${equation} for x from -${DOMAIN} to ${DOMAIN}`}>
-          {drawn.xAxis !== null && <line className="editor-graph-axis" x1={0} x2={WIDTH} y1={drawn.xAxis} y2={drawn.xAxis} />}
-          <line className="editor-graph-axis" x1={drawn.yAxis} x2={drawn.yAxis} y1={0} y2={HEIGHT} />
-          {drawn.segments.map((points, index) => <polyline key={index} className="editor-graph-curve" points={points} />)}
-          <text className="editor-graph-label" x={drawn.yAxis + 4} y={12}>{label(drawn.high)}</text>
-          <text className="editor-graph-label" x={drawn.yAxis + 4} y={HEIGHT - 4}>{label(drawn.low)}</text>
-          <text className="editor-graph-label" x={4} y={(drawn.xAxis ?? HEIGHT) - 4}>-{DOMAIN}</text>
-          <text className="editor-graph-label" x={WIDTH - 4} y={(drawn.xAxis ?? HEIGHT) - 4} textAnchor="end">{DOMAIN}</text>
+      {fn && (
+        <svg className="editor-graph-plot" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`Graph of ${equation} for x from -${label(domain)} to ${label(domain)}`}>
+          {drawn ? (
+            <>
+              {drawn.xAxis !== null && <line className="editor-graph-axis" x1={0} x2={WIDTH} y1={drawn.xAxis} y2={drawn.xAxis} />}
+              <line className="editor-graph-axis" x1={drawn.yAxis} x2={drawn.yAxis} y1={0} y2={HEIGHT} />
+              {drawn.segments.map((points, index) => <polyline key={index} className="editor-graph-curve" points={points} />)}
+              <text className="editor-graph-label" x={drawn.yAxis + 4} y={12}>{label(drawn.high)}</text>
+              <text className="editor-graph-label" x={drawn.yAxis + 4} y={HEIGHT - 4}>{label(drawn.low)}</text>
+              <text className="editor-graph-label" x={4} y={(drawn.xAxis ?? HEIGHT) - 4}>-{label(domain)}</text>
+              <text className="editor-graph-label" x={WIDTH - 4} y={(drawn.xAxis ?? HEIGHT) - 4} textAnchor="end">{label(domain)}</text>
+            </>
+          ) : <text className="editor-graph-label" x={WIDTH / 2} y={HEIGHT / 2} textAnchor="middle">No real values between -{label(domain)} and {label(domain)}.</text>}
         </svg>
-      ) : fn && <p className="text-xs text-muted-foreground">This function has no real values between -{DOMAIN} and {DOMAIN}.</p>}
+      )}
+      {fn && zoomable && (
+        <div className="editor-graph-zoom" onKeyDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
+          <button type="button" aria-label="Zoom out" disabled={zoom >= ZOOM[1]} onClick={() => setZoom(zoom + 1)}><ZoomOut className="size-4" /></button>
+          <button type="button" aria-label="Zoom in" disabled={zoom <= ZOOM[0]} onClick={() => setZoom(zoom - 1)}><ZoomIn className="size-4" /></button>
+          <button type="button" disabled={zoom === 0} onClick={() => setZoom(0)}>Reset</button>
+        </div>
+      )}
     </>
   );
 }
@@ -295,7 +309,7 @@ export default function GraphComponent({ equation, nodeKey, invalidSource = fals
       editor.registerCommand(
         CLICK_COMMAND,
         (event: MouseEvent) => {
-          if (graphBoxRef.current === null || !graphBoxRef.current.contains(event.target as Node)) {
+          if (graphBoxRef.current === null || !graphBoxRef.current.contains(event.target as Node) || (event.target as Element).closest('.editor-graph-zoom')) {
             return false;
           }
           if (event.detail >= 2) {
@@ -405,7 +419,7 @@ export default function GraphComponent({ equation, nodeKey, invalidSource = fals
       onKeyDown={event => { event.stopPropagation(); if (event.key === 'Enter') { event.preventDefault(); startEditing(); } }}
       onDoubleClick={() => startEditing()}
     >
-      {renderError ? <><pre className="embed-raw">{equation}</pre><span id={`graph-error-${nodeKey}`} title={renderError} className="embed-error-label">graph with errors</span></> : <GraphView equation={equation} />}
+      {renderError ? <><pre className="embed-raw">{equation}</pre><span id={`graph-error-${nodeKey}`} title={renderError} className="embed-error-label">graph with errors</span></> : <GraphView equation={equation} zoomable />}
       {isEditable && isSelected && <button type="button" className="inline-flex min-h-6 items-center rounded px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit graph</button>}
     </div>
   );

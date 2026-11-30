@@ -191,15 +191,18 @@ export function compileGraph(source: string): { fn: Fn; error: null } | { fn: nu
   }
 }
 
-export function plot(fn: Fn, domain: number, samples: number) {
+const SAMPLES = 3840;
+
+export function plot(fn: Fn, domain: number) {
   const points: Point[] = [];
-  for (let i = 0; i <= samples; i++) {
-    const x = -domain + (2 * domain * i) / samples;
+  for (let i = 0; i <= SAMPLES; i++) {
+    const x = -domain + (2 * domain * i) / SAMPLES;
     points.push([x, fn(x)]);
   }
   const ys = points.map(([, y]) => y).filter(Number.isFinite).sort((a, b) => a - b);
   if (!ys.length) return null;
   let low = ys[Math.floor(ys.length * 0.02)], high = ys[Math.ceil(ys.length * 0.98) - 1];
+  if (ys.at(-1)! - ys[0] <= (high - low) * 3) { low = ys[0]; high = ys.at(-1)!; }
   if (high - low < 1e-9) { low -= 1; high += 1; }
   const pad = (high - low) * 0.1;
   low -= pad;

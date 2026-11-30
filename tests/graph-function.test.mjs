@@ -84,3 +84,36 @@ test('katex parse tree keeps the shape the evaluator relies on', () => {
   const katex = require('katex');
   expect(katex.__parse('\\frac{\\sin x}{2}', {})[0]).toMatchObject({ type: 'genfrac', numer: { type: 'ordgroup', body: [{ type: 'op', name: '\\sin' }, { type: 'mathord', text: 'x' }] } });
 });
+
+const { plot } = exports;
+const line = (fn, domain = 10) => {
+  const { segments, low, high } = plot(fn, domain);
+  return { points: segments.flat(), low, high };
+};
+
+test('plot keeps fast oscillations within a few percent of the real curve', () => {
+  const fn = compileGraph('\\sin(100x)').fn;
+  const { points, low, high } = line(fn);
+  const worst = Math.max(...points.slice(1).map(([x, y], i) => {
+    const [px, py] = points[i];
+    return Math.abs(fn((x + px) / 2) - (y + py) / 2);
+  }));
+  expect(worst / (high - low)).toBeLessThan(0.05);
+});
+
+test('plot shows the whole range of a bounded function', () => {
+  const { points, low } = line(compileGraph('\\sqrt{x}').fn);
+  expect(low).toBeLessThanOrEqual(0);
+  expect(points[0]).toEqual([0, 0]);
+});
+
+test('plot still trims asymptotes', () => {
+  const { high } = line(compileGraph('\\frac{1}{x}').fn);
+  expect(high).toBeLessThan(10);
+});
+
+test('plot follows the requested domain', () => {
+  const { points } = line(x => x, 0.5);
+  expect(points[0][0]).toBe(-0.5);
+  expect(points.at(-1)[0]).toBe(0.5);
+});
