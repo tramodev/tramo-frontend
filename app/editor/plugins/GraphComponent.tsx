@@ -35,7 +35,7 @@ import {
 import { $isGraphNode } from '@/app/editor/nodes/GraphNode';
 import { $caretOnEdgeLine, $caretTouches, editingDecorators, textareaCaretRows, type Edge } from '@/app/editor/plugins/decoratorCaret';
 import { KATEX_OPTS } from '@/app/editor/embed-validity';
-import { compileGraph } from '@/app/editor/graph-function';
+import { compileGraph, plot } from '@/app/editor/graph-function';
 import { useEmbedDraftExit } from '@/app/editor/plugins/useEmbedDraftExit';
 import { setPendingEmbedDraft } from '@/app/editor/embed-draft-status';
 
@@ -55,35 +55,16 @@ function graphOf(equation: string) {
   return compileGraph(equation);
 }
 
-function plot(fn: (x: number) => number) {
-  const points: [number, number][] = [];
-  for (let i = 0; i <= SAMPLES; i++) {
-    const x = -DOMAIN + (2 * DOMAIN * i) / SAMPLES;
-    points.push([x, fn(x)]);
-  }
-  const ys = points.map(([, y]) => y).filter(Number.isFinite).sort((a, b) => a - b);
-  if (!ys.length) return null;
-  let low = ys[Math.floor(ys.length * 0.02)], high = ys[Math.ceil(ys.length * 0.98) - 1];
-  if (high - low < 1e-9) { low -= 1; high += 1; }
-  const pad = (high - low) * 0.1;
-  low -= pad;
-  high += pad;
+function draw(fn: (x: number) => number) {
+  const plotted = plot(fn, DOMAIN, SAMPLES);
+  if (!plotted) return null;
+  const { segments, low, high } = plotted;
   const sx = (x: number) => ((x + DOMAIN) / (2 * DOMAIN)) * WIDTH;
   const sy = (y: number) => HEIGHT - ((y - low) / (high - low)) * HEIGHT;
-  const segments: string[] = [];
-  let current: string[] = [];
-  let previous: number | null = null;
-  for (const [x, y] of points) {
-    const jump = previous !== null && Math.abs(y - previous) > (high - low) * 2;
-    if (!Number.isFinite(y) || jump) {
-      if (current.length > 1) segments.push(current.join(' '));
-      current = [];
-    }
-    if (Number.isFinite(y)) current.push(`${sx(x).toFixed(1)},${sy(Math.max(low - (high - low), Math.min(high + (high - low), y))).toFixed(1)}`);
-    previous = Number.isFinite(y) ? y : null;
-  }
-  if (current.length > 1) segments.push(current.join(' '));
-  return { segments, low, high, xAxis: low <= 0 && high >= 0 ? sy(0) : null, yAxis: sx(0) };
+  return {
+    segments: segments.map(points => points.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(' ')),
+    low, high, xAxis: low <= 0 && high >= 0 ? sy(0) : null, yAxis: sx(0),
+  };
 }
 
 const label = (value: number) => Number(value.toPrecision(3)).toString();
@@ -91,7 +72,7 @@ const label = (value: number) => Number(value.toPrecision(3)).toString();
 function GraphView({ equation }: { equation: string }) {
   const formulaRef = useRef<HTMLDivElement | null>(null);
   const { fn } = useMemo(() => graphOf(equation), [equation]);
-  const drawn = useMemo(() => (fn ? plot(fn) : null), [fn]);
+  const drawn = useMemo(() => (fn ? draw(fn) : null), [fn]);
 
   useEffect(() => {
     const target = formulaRef.current;

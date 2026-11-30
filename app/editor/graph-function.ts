@@ -2,6 +2,7 @@ import katex from 'katex';
 
 type TexNode = { type: string; text?: string; name?: string; family?: string; body?: TexNode | TexNode[]; numer?: TexNode; denom?: TexNode; base?: TexNode | null; sup?: TexNode | null; sub?: TexNode | null; index?: TexNode | null; left?: string; right?: string };
 type Fn = (x: number) => number;
+type Point = [number, number];
 
 const parse = (katex as unknown as { __parse: (source: string, settings: object) => TexNode[] }).__parse;
 
@@ -188,4 +189,33 @@ export function compileGraph(source: string): { fn: Fn; error: null } | { fn: nu
     const message = failure instanceof Error ? failure.message : String(failure);
     return { fn: null, error: message.replace(/^KaTeX parse error:\s*/, '') };
   }
+}
+
+export function plot(fn: Fn, domain: number, samples: number) {
+  const points: Point[] = [];
+  for (let i = 0; i <= samples; i++) {
+    const x = -domain + (2 * domain * i) / samples;
+    points.push([x, fn(x)]);
+  }
+  const ys = points.map(([, y]) => y).filter(Number.isFinite).sort((a, b) => a - b);
+  if (!ys.length) return null;
+  let low = ys[Math.floor(ys.length * 0.02)], high = ys[Math.ceil(ys.length * 0.98) - 1];
+  if (high - low < 1e-9) { low -= 1; high += 1; }
+  const pad = (high - low) * 0.1;
+  low -= pad;
+  high += pad;
+  const segments: Point[][] = [];
+  let current: Point[] = [];
+  let previous: number | null = null;
+  for (const [x, y] of points) {
+    const jump = previous !== null && Math.abs(y - previous) > (high - low) * 2;
+    if (!Number.isFinite(y) || jump) {
+      if (current.length > 1) segments.push(current);
+      current = [];
+    }
+    if (Number.isFinite(y)) current.push([x, Math.max(low - (high - low), Math.min(high + (high - low), y))]);
+    previous = Number.isFinite(y) ? y : null;
+  }
+  if (current.length > 1) segments.push(current);
+  return { segments, low, high };
 }
