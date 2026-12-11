@@ -67,7 +67,7 @@ test.each([
   else expect(at(source, x)).toBeCloseTo(expected, 10);
 });
 
-test.each(['y', 'x + y', '\\int x', 'x <', 'x_1', '', 'f(x) =', '(x', '\\frac{x'])('%s is rejected with a message', source => {
+test.each(['y', 'x + y', '\\int x', 'x <', 'x <= 2', 'y \\geq = x', 'x_1', '', 'f(x) =', '(x', '\\frac{x'])('%s is rejected with a message', source => {
   const { fn, error } = compileGraph(source);
   expect(fn).toBeNull();
   expect(typeof error).toBe('string');

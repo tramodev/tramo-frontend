@@ -181,8 +181,9 @@ function expression(nodes: TexNode[]): Fn {
 export function compileGraph(source: string): { fn: Fn; error: null } | { fn: null; error: string } {
   try {
     const nodes = children(parse(source, { throwOnError: true, trust: false, maxExpand: 1000 }));
+    const relation = nodes.find(node => node.type === 'atom' && node.family === 'rel' && node.text !== '=');
+    if (relation) throw new Unsupported(`Cannot graph ${relation.text}.`);
     const equals = nodes.findLastIndex(node => node.type === 'atom' && node.family === 'rel');
-    if (equals >= 0 && nodes[equals].text !== '=') throw new Unsupported(`Cannot graph ${nodes[equals].text}.`);
     const body = nodes.slice(equals + 1);
     if (!body.length) throw new Unsupported('Write a function of x, like x^2.');
     return { fn: expression(body), error: null };
