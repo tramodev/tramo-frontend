@@ -704,7 +704,7 @@ div.editor-equation {
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .editor-graph-axis {
