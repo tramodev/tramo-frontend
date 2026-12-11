@@ -145,9 +145,10 @@ function expression(nodes: TexNode[]): Fn {
       return x => f(a(x));
     }
     if (node.type === 'supsub' && node.base?.type === 'op' && node.base.name! in FUNCTIONS) {
-      const f = node.base.name === '\\log' && node.sub ? (() => { const b = expression(children(node.sub)); return (x: number) => Math.log(x) / Math.log(b(x)); })() : FUNCTIONS[node.base.name!];
+      const f = FUNCTIONS[node.base.name!], base = node.base.name === '\\log' && node.sub ? expression(children(node.sub)) : null;
       const p = node.sup ? expression(children(node.sup)) : null, a = argument();
-      return p ? x => f(a(x)) ** p(x) : x => f(a(x));
+      const g: Fn = base ? x => Math.log(a(x)) / Math.log(base(x)) : x => f(a(x));
+      return p ? x => g(x) ** p(x) : g;
     }
     if (node.type === 'supsub' && node.base) {
       if (!node.sup) throw new Unsupported('Subscripts are not supported.');
