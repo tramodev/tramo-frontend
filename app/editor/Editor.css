@@ -507,6 +507,7 @@ div.editor-equation {
   vertical-align: middle;
   padding: 0 2px;
   border-radius: 3px;
+  user-select: none;
 }
 
 .editor-equation-rendered.selected {
@@ -701,6 +702,7 @@ div.editor-equation {
   color: var(--foreground);
   text-align: center;
   overflow-x: auto;
+  user-select: none;
 }
 
 .editor-music-rendered > div[role="img"] {
