@@ -461,6 +461,32 @@ div.editor-equation {
   text-align: center;
 }
 
+.editor-embed-anchor {
+  position: relative;
+  display: block;
+}
+
+.editor-embed-anchor.inline {
+  display: inline;
+}
+
+.editor-embed-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  box-shadow: var(--shadow-elevation-2);
+}
+
+.editor-embed-panel[data-side="top"] {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.editor-embed-anchor.inline .editor-embed-panel {
+  width: min(360px, 80vw);
+}
+
 .editor-equation-rendered {
   display: inline-block;
   max-width: 100%;
@@ -482,14 +508,6 @@ div.editor-equation {
   background: var(--background);
   padding: 8px;
   text-align: left;
-}
-
-.editor-equation-editor.inline {
-  display: inline-block;
-  width: auto;
-  min-width: min(260px, 100%);
-  max-width: 100%;
-  vertical-align: middle;
 }
 
 .editor-equation-input {
@@ -534,19 +552,6 @@ div.editor-equation {
   border-color: var(--primary);
 }
 
-.editor-equation-preview {
-  display: block;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--border);
-  text-align: center;
-  overflow-x: auto;
-}
-
-.editor-equation-editor.inline .editor-equation-preview {
-  text-align: left;
-}
-
 .editor-equation-error {
   display: block;
   margin-top: 6px;
@@ -557,8 +562,7 @@ div.editor-equation {
   white-space: pre-wrap;
 }
 
-.editor-equation .katex .katex-error,
-.editor-equation-preview .katex-error {
+.editor-equation .katex .katex-error {
   color: var(--destructive);
 }
 
@@ -686,8 +690,7 @@ div.editor-equation {
   overflow-x: auto;
 }
 
-.editor-music-rendered > div[role="img"],
-.editor-music-preview > div {
+.editor-music-rendered > div[role="img"] {
   width: 100%;
 }
 
@@ -785,8 +788,7 @@ div.editor-equation {
   white-space: nowrap;
 }
 
-.editor-music-rendered svg,
-.editor-music-preview svg {
+.editor-music-rendered svg {
   max-width: 100%;
 }
 
@@ -813,16 +815,6 @@ div.editor-equation {
   resize: none;
   overflow: hidden;
   white-space: pre;
-  overflow-x: auto;
-}
-
-.editor-music-preview {
-  display: block;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--border);
-  color: var(--foreground);
-  text-align: center;
   overflow-x: auto;
 }
 

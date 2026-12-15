@@ -39,6 +39,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { $isEquationNode } from '@/app/editor/nodes/EquationNode';
 import { $caretOnEdgeLine, $caretTouches, editingDecorators, textareaCaretRows, type Edge } from '@/app/editor/plugins/decoratorCaret';
 import { useEmbedDraftExit } from '@/app/editor/plugins/useEmbedDraftExit';
+import { useEmbedPanelPlacement } from '@/app/editor/plugins/useEmbedPanelPlacement';
 import { setPendingEmbedDraft } from '@/app/editor/embed-draft-status';
 
 interface EquationComponentProps {
@@ -131,7 +132,6 @@ export default function EquationComponent({
   const [error, setError] = useState<string | null>(() => equationError(equation, inline));
   const [templateIndex, setTemplateIndex] = useState(0);
   const katexRef = useRef<HTMLSpanElement | null>(null);
-  const previewRef = useRef<HTMLSpanElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const entryEdgeRef = useRef<Edge | null>(null);
   const exitEdgeRef = useRef<Edge | null>(null);
@@ -149,14 +149,9 @@ export default function EquationComponent({
   }, [editor, nodeKey]);
 
   useLayoutEffect(() => {
-    if (isEditing || katexRef.current === null) return;
-    setError(renderKatex(katexRef.current, equation, inline));
-  }, [equation, inline, isEditing]);
-
-  useLayoutEffect(() => {
-    if (!isEditing || previewRef.current === null) return;
-    setError(renderKatex(previewRef.current, draft || '\\;', inline));
-  }, [draft, inline, isEditing]);
+    if (katexRef.current === null) return;
+    setError(renderKatex(katexRef.current, isEditing ? draft || '\\;' : equation, inline));
+  }, [draft, equation, inline, isEditing]);
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -269,6 +264,7 @@ export default function EquationComponent({
     commit('after', false);
   }, [commit, editor, nodeKey, original]);
 
+  const panelRef = useEmbedPanelPlacement<HTMLSpanElement>(isEditing && isEditable);
   const { attachRoot, onBlur, leave } = useEmbedDraftExit({ enabled: isEditing, localOnly: !!lengthError && !!draft.trim(), dirty: draft !== equation, commit }, editingRef, textareaRef);
 
   const startEditing = useCallback(
@@ -367,14 +363,40 @@ export default function EquationComponent({
     );
   }, [clearSelected, editor, enterFrom, enterFromLine, inline, isEditable, isEditing, isSelected, nodeKey, onDelete, setSelected, startEditing]);
 
-  if (isEditing && isEditable) {
-    return (
-      <span
-        key="editing"
-        ref={attachRoot}
-        onBlur={onBlur}
+  const editing = isEditing && isEditable;
+  const renderedError = invalidSource ? 'Saved equation source is not text. Replace it to publish this note.' : equationError(equation, inline);
+  if (renderedError && !isEditable) {
+    const Source = inline ? 'code' : 'pre';
+    const Container = inline ? 'span' : 'div';
+    return <Container role="note" aria-label="Unrendered equation"><Source className="embed-raw">{equation}</Source><span className="embed-render-note">could not render</span></Container>;
+  }
+
+  return (
+    <span ref={attachRoot} onBlur={editing ? onBlur : undefined} className={inline ? 'editor-embed-anchor inline' : 'editor-embed-anchor'}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            ref={katexRef}
+            data-embed-key={nodeKey}
+            aria-invalid={!editing && renderedError ? true : undefined}
+            aria-describedby={!editing && renderedError ? `equation-error-${nodeKey}` : undefined}
+            tabIndex={!editing && renderedError ? 0 : undefined}
+            className={`editor-equation-rendered${isSelected && !editing ? ' selected' : ''}${!editing && renderedError ? ' embed-invalid' : ''}`}
+            onDoubleClick={editing ? undefined : () => startEditing()}
+            onKeyDown={event => {
+              event.stopPropagation();
+              if (!editing && event.key === 'Enter') { event.preventDefault(); startEditing(); }
+            }}
+          />
+        </TooltipTrigger>
+        {!editing && renderedError && <TooltipContent className="max-w-xs">{renderedError}</TooltipContent>}
+      </Tooltip>
+      {!editing && renderedError && <span id={`equation-error-${nodeKey}`} className="embed-error-label">equation with errors</span>}
+      {!editing && isEditable && isSelected && <button type="button" className="inline-flex min-h-6 items-center rounded px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit equation</button>}
+      {editing && <span
+        ref={panelRef}
         onKeyDown={event => event.stopPropagation()}
-        className={inline ? 'editor-equation-editor inline' : 'editor-equation-editor'}
+        className="editor-equation-editor editor-embed-panel"
       >
         <textarea
           ref={textareaRef}
@@ -449,44 +471,10 @@ export default function EquationComponent({
             </button>
           ))}
         </span>
-        <span className="editor-equation-preview" ref={previewRef} aria-hidden />
         <span role="status" className={lengthError ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>{draft.length.toLocaleString()}/10,000 characters</span>
         {draft !== original && <button type="button" className="ml-2 text-xs text-destructive underline" onClick={discard}>Discard changes</button>}
         {(lengthError || error) && <span id={`equation-error-${nodeKey}`} role="alert" className="editor-equation-error">{lengthError || error}</span>}
-      </span>
-    );
-  }
-
-  const renderedError = invalidSource ? 'Saved equation source is not text. Replace it to publish this note.' : equationError(equation, inline);
-  if (renderedError && !isEditable) {
-    const Source = inline ? 'code' : 'pre';
-    const Container = inline ? 'span' : 'div';
-    return <Container role="note" aria-label="Unrendered equation"><Source className="embed-raw">{equation}</Source><span className="embed-render-note">could not render</span></Container>;
-  }
-
-  return (
-    <>
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span
-          key="rendered"
-          ref={katexRef}
-          data-embed-key={nodeKey}
-          aria-invalid={renderedError ? true : undefined}
-          aria-describedby={renderedError ? `equation-error-${nodeKey}` : undefined}
-          tabIndex={renderedError ? 0 : undefined}
-          className={`editor-equation-rendered${isSelected ? ' selected' : ''}${renderedError ? ' embed-invalid' : ''}`}
-          onDoubleClick={() => startEditing()}
-          onKeyDown={event => {
-            event.stopPropagation();
-            if (event.key === 'Enter') { event.preventDefault(); startEditing(); }
-          }}
-        />
-      </TooltipTrigger>
-      {renderedError && <TooltipContent className="max-w-xs">{renderedError}</TooltipContent>}
-    </Tooltip>
-    {renderedError && <span id={`equation-error-${nodeKey}`} className="embed-error-label">equation with errors</span>}
-    {isEditable && isSelected && <button type="button" className="inline-flex min-h-6 items-center rounded px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit equation</button>}
-    </>
+      </span>}
+    </span>
   );
 }

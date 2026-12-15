@@ -38,6 +38,7 @@ import { loadAbcjs } from '@/app/editor/plugins/music-audio';
 import { DEFAULT_ABC } from '@/app/editor/plugins/MusicPlugin';
 import { musicError, plainMusicWarning } from '@/app/editor/embed-validity';
 import { useEmbedDraftExit } from '@/app/editor/plugins/useEmbedDraftExit';
+import { useEmbedPanelPlacement } from '@/app/editor/plugins/useEmbedPanelPlacement';
 import { setPendingEmbedDraft } from '@/app/editor/embed-draft-status';
 
 interface MusicComponentProps {
@@ -106,7 +107,6 @@ export default function MusicComponent({ abc, nodeKey, invalidSource = false }: 
   const [original, setOriginal] = useState(abc);
   const scoreRef = useRef<HTMLDivElement | null>(null);
   const scoreBoxRef = useRef<HTMLDivElement | null>(null);
-  const previewRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const entryEdgeRef = useRef<Edge | null>(null);
   const exitEdgeRef = useRef<Edge | null>(null);
@@ -119,6 +119,7 @@ export default function MusicComponent({ abc, nodeKey, invalidSource = false }: 
     return () => setPendingEmbedDraft(token, false);
   }, [isEditing, draft, abc]);
   const [validation, setValidation] = useState<{ source: string; error: string | null; unavailable?: boolean } | null>(null);
+  const [rendered, setRendered] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     editingDecorators.get(editor)?.delete(nodeKey);
@@ -139,13 +140,13 @@ export default function MusicComponent({ abc, nodeKey, invalidSource = false }: 
 
   useEffect(() => {
     const source = isEditing ? draft : abc;
-    const target = isEditing ? previewRef.current : scoreRef.current;
+    const target = scoreRef.current;
     if (!target || validation?.source !== source || validation.error) return;
     let cancelled = false;
     const render = () => {
       void loadAbcjs().then(abcjs => {
         if (!cancelled) {
-          try { renderScore(abcjs, target, source); }
+          try { renderScore(abcjs, target, source); setRendered(source); }
           catch { setValidation({ source, error: 'Could not render this score.' }); }
         }
       }).catch(() => {
@@ -247,6 +248,7 @@ export default function MusicComponent({ abc, nodeKey, invalidSource = false }: 
     commit('after', false);
   }, [commit, editor, nodeKey, original]);
 
+  const panelRef = useEmbedPanelPlacement<HTMLDivElement>(isEditing && isEditable);
   const { attachRoot, onBlur, leave } = useEmbedDraftExit({ enabled: isEditing, localOnly: !!lengthError && !!draft.trim(), dirty: draft !== (abc === '' ? DEFAULT_ABC : abc), commit }, editingRef, textareaRef);
 
   const startEditing = useCallback(
@@ -341,9 +343,29 @@ export default function MusicComponent({ abc, nodeKey, invalidSource = false }: 
   const renderError = invalidSource && !isEditing ? 'Saved score source is not text. Replace it to publish this note.' : validation?.source === source ? validation.error : null;
   const invalid = !!renderError && !validation?.unavailable;
 
-  if (isEditing && isEditable) {
-    return (
-      <div key="editing" ref={attachRoot} className="editor-music-editor" onKeyDown={event => event.stopPropagation()} onBlur={onBlur}>
+  const editing = isEditing && isEditable;
+  if (renderError && !isEditable) {
+    const raw = <pre className="embed-raw">{abc}</pre>;
+    return <div role="note" aria-label="Unrendered music score">{abc.split('\n').length > 6 ? <details><summary>View ABC source</summary>{raw}</details> : raw}<span className="embed-render-note">could not render</span></div>;
+  }
+
+  return (
+    <div ref={attachRoot} className="editor-embed-anchor" onBlur={editing ? onBlur : undefined}>
+      <div
+        ref={scoreBoxRef}
+        data-embed-key={nodeKey}
+        className={`editor-music-rendered${isSelected && !editing ? ' selected' : ''}${!editing && invalid ? ' embed-invalid' : ''}`}
+        tabIndex={isEditable && !editing ? 0 : undefined}
+        aria-invalid={!editing && invalid ? true : undefined}
+        aria-describedby={!editing && renderError ? `music-error-${nodeKey}` : undefined}
+        onKeyDown={event => { event.stopPropagation(); if (!editing && event.key === 'Enter') { event.preventDefault(); startEditing(); } }}
+        onDoubleClick={editing ? undefined : () => startEditing()}
+      >
+        {!editing && renderError ? <><pre className="embed-raw">{abc}</pre><span id={`music-error-${nodeKey}`} title={renderError} className="embed-error-label">{invalid ? 'music score with errors' : renderError}</span></> : <div ref={scoreRef} role="img" aria-label="Music score" />}
+        {!editing && isEditable && isSelected && <button type="button" className="inline-flex min-h-6 items-center rounded px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit score</button>}
+        {(editing || !renderError) && rendered !== null && <MusicPlayback key={rendered} abc={rendered} />}
+      </div>
+      {editing && <div ref={panelRef} className="editor-music-editor editor-embed-panel" onKeyDown={event => event.stopPropagation()}>
         <textarea
           ref={textareaRef}
           className="editor-music-input"
@@ -387,39 +409,12 @@ export default function MusicComponent({ abc, nodeKey, invalidSource = false }: 
           Ctrl/⌘+Enter to finish · Example: CDEF GABc | cBAG FEDC | ·{' '}
           <a className="underline" href="https://en.wikipedia.org/wiki/ABC_notation" target="_blank" rel="noopener noreferrer">ABC notation guide</a>
         </div>
-        {validation?.source === draft && !renderError && <MusicPlayback key={draft} abc={draft} />}
-        <div className="editor-music-preview" aria-hidden>
-          <div ref={previewRef} />
-        </div>
         <div role="status" className={lengthError ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>{draft.length.toLocaleString()}/10,000 characters</div>
         {draft !== (original === '' ? DEFAULT_ABC : original) && <button type="button" className="text-xs text-destructive underline" onClick={discard}>Discard changes</button>}
         {(lengthError || warnings.length > 0) && (
           <div id={`music-error-${nodeKey}`} role="alert" className="editor-music-error">{lengthError || warnings.join('\n')}</div>
         )}
-      </div>
-    );
-  }
-
-  if (renderError && !isEditable) {
-    const raw = <pre className="embed-raw">{abc}</pre>;
-    return <div role="note" aria-label="Unrendered music score">{abc.split('\n').length > 6 ? <details><summary>View ABC source</summary>{raw}</details> : raw}<span className="embed-render-note">could not render</span></div>;
-  }
-
-  return (
-    <div
-      key="rendered"
-      ref={scoreBoxRef}
-      data-embed-key={nodeKey}
-      className={`editor-music-rendered${isSelected ? ' selected' : ''}${invalid ? ' embed-invalid' : ''}`}
-      tabIndex={isEditable ? 0 : undefined}
-      aria-invalid={invalid ? true : undefined}
-      aria-describedby={renderError ? `music-error-${nodeKey}` : undefined}
-      onKeyDown={event => { event.stopPropagation(); if (event.key === 'Enter') { event.preventDefault(); startEditing(); } }}
-      onDoubleClick={() => startEditing()}
-    >
-      {renderError ? <><pre className="embed-raw">{abc}</pre><span id={`music-error-${nodeKey}`} title={renderError} className="embed-error-label">{invalid ? 'music score with errors' : renderError}</span></> : <div ref={scoreRef} role="img" aria-label="Music score" />}
-      {isEditable && isSelected && <button type="button" className="inline-flex min-h-6 items-center rounded px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit score</button>}
-      {validation?.source === abc && !renderError && <MusicPlayback key={abc} abc={abc} />}
+      </div>}
     </div>
   );
 }

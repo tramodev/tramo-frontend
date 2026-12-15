@@ -15,6 +15,10 @@ function load(path, overrides, suffix = '', globals = {}) {
 }
 modules['@/app/editor/commands'] = load('app/editor/commands.ts', {});
 modules['@/app/editor/embed-validity'] = load('app/editor/embed-validity.ts', { '@/app/editor/plugins/music-audio': { loadAbcjs: () => Promise.resolve(require('abcjs')) } });
+function all(element) {
+  if (!element || typeof element !== 'object') return [];
+  return [element, ...[element.props?.children].flat().flatMap(all)];
+}
 function find(element, type) {
   if (!element || typeof element !== 'object') return;
   if (element.type === type) return element;
@@ -54,6 +58,7 @@ function setup(kind, initial = '', fresh = initial === '', selected = false, sco
   const component = load(`app/editor/plugins/${kind}Component.tsx`, {
     react,
     '@/app/editor/plugins/useEmbedDraftExit': { useEmbedDraftExit },
+    '@/app/editor/plugins/useEmbedPanelPlacement': { useEmbedPanelPlacement: () => ({ current: null }) },
     '@/app/editor/embed-draft-status': { setPendingEmbedDraft() {} },
     '@lexical/react/LexicalComposerContext': { useLexicalComposerContext: () => [editor] },
     '@lexical/react/useLexicalNodeSelection': { useLexicalNodeSelection: () => [selected, () => {}, () => {}] },
@@ -81,7 +86,7 @@ function setup(kind, initial = '', fresh = initial === '', selected = false, sco
     blur: async () => { find(render(), kind === 'Equation' ? 'span' : 'div').props.onBlur({ currentTarget: { contains: () => false }, relatedTarget: null }); await new Promise(resolve => setImmediate(resolve)); },
     restore: value => { content = value; listeners.forEach(fn => fn({ editorState: { read: fn => fn() }, tags: new Set(['historic']) })); },
     edit: () => find(render(), 'button').props.onClick({ stopPropagation() {} }),
-    enter: () => find(render(), kind === 'Equation' ? 'span' : 'div').props.onDoubleClick(),
+    enter: () => all(render()).find(element => element.props?.['data-embed-key']).props.onDoubleClick(),
     type: value => input().props.onChange({ target: { value } }),
     escape: () => input().props.onKeyDown({ key: 'Escape', currentTarget: { value: content, selectionStart: 0, selectionEnd: 0 }, stopPropagation() {}, preventDefault() {} }),
     backspace: () => { const value = input().props.value; let prevented = false; input().props.onKeyDown({ key: 'Backspace', currentTarget: { value, selectionStart: value.length, selectionEnd: value.length }, stopPropagation() {}, preventDefault() { prevented = true; } }); return prevented; },
@@ -132,7 +137,7 @@ test.each(['Equation', 'Music'])('%s discards an oversized edit only when explic
   const s = setup(kind, 'original');
   s.enter();
   s.type('x'.repeat(10001));
-  const discard = [s.render().props.children].flat().find(child => child?.props?.children === 'Discard changes');
+  const discard = all(s.render()).find(child => child.props?.children === 'Discard changes');
   expect(discard).toBeDefined();
   discard.props.onClick();
   expect(s.content).toBe('original');
@@ -529,7 +534,7 @@ test.each(['Equation', 'Music'])('%s exits upward from the first line without re
 
 test('equation templates use one Tab stop and arrow navigation', () => {
   const s = setup('Equation');
-  const palette = () => s.render().props.children.find(child => child?.props?.role === 'toolbar');
+  const palette = () => all(s.render()).find(child => child.props?.role === 'toolbar');
   expect(palette().props.children.filter(button => button.props.tabIndex === 0)).toHaveLength(1);
   let focused;
   const buttons = Array.from({ length: 10 }, (_, index) => ({ focus() { focused = index; } }));
@@ -562,7 +567,7 @@ test('oversized equation drafts remain local without truncating and report the l
   expect(s.input().props.maxLength).toBeUndefined();
   expect(s.input().props.value).toBe(draft);
   expect(s.input().props['aria-invalid']).toBe(true);
-  expect(s.render().props.children.find(child => child?.props?.role === 'alert').props.children).toContain('10,000');
+  expect(all(s.render()).find(child => child.props?.role === 'alert').props.children).toContain('10,000');
   await s.blur();
   expect(s.content).toBe('x');
   expect(s.input().props.value).toBe(draft);
@@ -638,7 +643,7 @@ test.each(['Equation', 'Music'])('%s marks invalid source for authors and shows 
   author.render();
   await new Promise(resolve => setImmediate(resolve));
   const tree = author.render();
-  const rendered = kind === 'Equation' ? find(tree, 'span') : tree;
+  const rendered = all(tree).find(element => element.props?.['data-embed-key']);
   expect(rendered.props.className).toContain('embed-invalid');
   expect(rendered.props['aria-invalid']).toBe(true);
   const reader = setup(kind, source, false, false, undefined, false);

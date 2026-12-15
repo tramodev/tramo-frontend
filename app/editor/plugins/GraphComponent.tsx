@@ -38,6 +38,7 @@ import { $caretOnEdgeLine, $caretTouches, editingDecorators, textareaCaretRows, 
 import { KATEX_OPTS } from '@/app/editor/embed-validity';
 import { compileGraph, plot } from '@/app/editor/graph-function';
 import { useEmbedDraftExit } from '@/app/editor/plugins/useEmbedDraftExit';
+import { useEmbedPanelPlacement } from '@/app/editor/plugins/useEmbedPanelPlacement';
 import { setPendingEmbedDraft } from '@/app/editor/embed-draft-status';
 
 interface GraphComponentProps {
@@ -250,6 +251,7 @@ export default function GraphComponent({ equation, nodeKey, invalidSource = fals
     commit('after', false);
   }, [commit, editor, nodeKey, original]);
 
+  const panelRef = useEmbedPanelPlacement<HTMLDivElement>(isEditing && isEditable);
   const { attachRoot, onBlur, leave } = useEmbedDraftExit({ enabled: isEditing, localOnly: !!lengthError && !!draft.trim(), dirty: draft !== equation, commit }, editingRef, textareaRef);
 
   const startEditing = useCallback(
@@ -345,10 +347,28 @@ export default function GraphComponent({ equation, nodeKey, invalidSource = fals
   const { error } = useMemo(() => graphOf(source), [source]);
   const renderError = invalidSource && !isEditing ? 'Saved graph source is not text. Replace it to publish this note.' : error;
 
-  if (isEditing && isEditable) {
-    const draftError = draft.trim() ? lengthError ?? error : null;
-    return (
-      <div key="editing" ref={attachRoot} className="editor-music-editor" onKeyDown={event => event.stopPropagation()} onBlur={onBlur}>
+  const editing = isEditing && isEditable;
+  const draftError = editing && draft.trim() ? lengthError ?? error : null;
+  if (renderError && !isEditable) {
+    return <div role="note" aria-label="Unrendered graph"><pre className="embed-raw">{equation}</pre><span className="embed-render-note">could not render</span></div>;
+  }
+
+  return (
+    <div ref={attachRoot} className="editor-embed-anchor" onBlur={editing ? onBlur : undefined}>
+      <div
+        ref={graphBoxRef}
+        data-embed-key={nodeKey}
+        className={`editor-music-rendered${isSelected && !editing ? ' selected' : ''}${!editing && renderError ? ' embed-invalid' : ''}${draftError ? ' editor-graph-stale' : ''}`}
+        tabIndex={isEditable && !editing ? 0 : undefined}
+        aria-invalid={!editing && renderError ? true : undefined}
+        aria-describedby={!editing && renderError ? `graph-error-${nodeKey}` : undefined}
+        onKeyDown={event => { event.stopPropagation(); if (!editing && event.key === 'Enter') { event.preventDefault(); startEditing(); } }}
+        onDoubleClick={editing ? undefined : () => startEditing()}
+      >
+        {!editing && renderError ? <><pre className="embed-raw">{equation}</pre><span id={`graph-error-${nodeKey}`} title={renderError} className="embed-error-label">graph with errors</span></> : <GraphView equation={editing ? preview : equation} zoomable />}
+        {!editing && isEditable && isSelected && <button type="button" className="inline-flex min-h-6 items-center rounded px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit graph</button>}
+      </div>
+      {editing && <div ref={panelRef} className="editor-music-editor editor-embed-panel" onKeyDown={event => event.stopPropagation()}>
         <textarea
           ref={textareaRef}
           className="editor-music-input"
@@ -395,32 +415,10 @@ export default function GraphComponent({ equation, nodeKey, invalidSource = fals
         <div className="text-xs text-muted-foreground">
           Ctrl/⌘+Enter to finish · Write a function of x in LaTeX, like f(x) = \frac{'{1}{x}'} or y = e^{'{-x^2}'}
         </div>
-        {draft.trim() && preview.trim() && <div className={`editor-music-preview${draftError ? ' editor-graph-stale' : ''}`} aria-hidden><GraphView equation={preview} /></div>}
         <div role="status" className={lengthError ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>{draft.length.toLocaleString()}/10,000 characters</div>
         {draft !== original && <button type="button" className="text-xs text-destructive underline" onClick={discard}>Discard changes</button>}
         {draftError && <div id={`graph-error-${nodeKey}`} role="alert" className="editor-music-error">{draftError}</div>}
-      </div>
-    );
-  }
-
-  if (renderError && !isEditable) {
-    return <div role="note" aria-label="Unrendered graph"><pre className="embed-raw">{equation}</pre><span className="embed-render-note">could not render</span></div>;
-  }
-
-  return (
-    <div
-      key="rendered"
-      ref={graphBoxRef}
-      data-embed-key={nodeKey}
-      className={`editor-music-rendered${isSelected ? ' selected' : ''}${renderError ? ' embed-invalid' : ''}`}
-      tabIndex={isEditable ? 0 : undefined}
-      aria-invalid={renderError ? true : undefined}
-      aria-describedby={renderError ? `graph-error-${nodeKey}` : undefined}
-      onKeyDown={event => { event.stopPropagation(); if (event.key === 'Enter') { event.preventDefault(); startEditing(); } }}
-      onDoubleClick={() => startEditing()}
-    >
-      {renderError ? <><pre className="embed-raw">{equation}</pre><span id={`graph-error-${nodeKey}`} title={renderError} className="embed-error-label">graph with errors</span></> : <GraphView equation={equation} zoomable />}
-      {isEditable && isSelected && <button type="button" className="inline-flex min-h-6 items-center rounded px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit graph</button>}
+      </div>}
     </div>
   );
 }
