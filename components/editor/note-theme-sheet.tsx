@@ -3,7 +3,6 @@
 import { useRef, useState } from 'react';
 import { Palette } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import {
@@ -107,13 +106,21 @@ export function NoteThemeSheet({ noteTheme, onPreview, onSave }: {
                 <label key={color} className="flex flex-col items-start gap-1.5 text-xs text-muted-foreground">
                   {COLOR_LABELS[color]}
                   <input type="color" value={resolved[color] ?? DEFAULT_NOTE_PALETTE[color]} onChange={event => setColor(color, event.target.value)}
-                    className="h-9 w-full cursor-pointer rounded-md border border-border bg-background" />
+                    className="h-9 w-full cursor-pointer appearance-none overflow-hidden rounded-md border-0 bg-transparent p-0 ring-1 ring-border [&::-moz-color-swatch]:rounded-md [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-md [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0" />
                 </label>
               ))}
             </section>
             <section aria-label="Font" className="flex flex-col gap-1.5 text-xs text-muted-foreground">
               Font
-              <SegmentedControl options={FONT_OPTIONS} value={resolved.font ?? 'sans'} onChange={font => update({ ...theme, font })} />
+              <div className="grid grid-cols-3 overflow-hidden rounded-full border border-input">
+                {FONT_OPTIONS.map((option, index) => (
+                  <button key={option.value} type="button" aria-pressed={(resolved.font ?? 'sans') === option.value} onClick={() => update({ ...theme, font: option.value })}
+                    className={cn('h-10 text-sm font-medium text-foreground transition-colors', index > 0 && 'border-l border-input',
+                      (resolved.font ?? 'sans') === option.value ? 'bg-secondary text-secondary-foreground' : 'hover:bg-muted')}>
+                    {option.label}
+                  </button>
+                ))}
+              </div>
             </section>
             {(Object.keys(NOTE_THEME_RANGES) as NoteThemeRange[]).map(key => {
               const { min, max, step, fallback } = NOTE_THEME_RANGES[key];
