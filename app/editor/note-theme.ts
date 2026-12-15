@@ -1,0 +1,84 @@
+import type { CSSProperties } from 'react';
+
+export const NOTE_FONTS = ['sans', 'serif', 'mono'] as const;
+export const NOTE_THEME_COLORS = ['background', 'foreground', 'accent'] as const;
+export const NOTE_THEME_RANGES = {
+  size: { min: 13, max: 22, step: 1, fallback: 15 },
+  lineHeight: { min: 1.2, max: 2.2, step: 0.1, fallback: 1.6 },
+  width: { min: 50, max: 110, step: 2, fallback: 72 },
+} as const;
+
+export type NoteFont = typeof NOTE_FONTS[number];
+export type NoteThemeColor = typeof NOTE_THEME_COLORS[number];
+export type NoteThemeRange = keyof typeof NOTE_THEME_RANGES;
+type Palette = Record<NoteThemeColor, string>;
+
+export const DEFAULT_NOTE_PALETTE: Palette = { background: '#ffffff', foreground: '#111111', accent: '#1a1a1a' };
+export const NOTE_THEME_PRESETS = {
+  paper: { label: 'Paper', background: '#fbf8f1', foreground: '#2b2722', accent: '#8a4b2a', font: 'serif' },
+  sepia: { label: 'Sepia', background: '#f1e7d0', foreground: '#433422', accent: '#9c5b25' },
+  'solarized-light': { label: 'Solarized Light', background: '#fdf6e3', foreground: '#586e75', accent: '#268bd2' },
+  'solarized-dark': { label: 'Solarized Dark', background: '#002b36', foreground: '#93a1a1', accent: '#2aa198' },
+  nord: { label: 'Nord', background: '#2e3440', foreground: '#d8dee9', accent: '#88c0d0' },
+  terminal: { label: 'Terminal', background: '#0c0c0c', foreground: '#33ff66', accent: '#ffcc00', font: 'mono' },
+} as const satisfies Record<string, Palette & { label: string; font?: NoteFont }>;
+
+export type NoteThemePreset = keyof typeof NOTE_THEME_PRESETS;
+export type NoteTheme = { preset?: NoteThemePreset; font?: NoteFont }
+  & Partial<Record<NoteThemeColor, string>> & Partial<Record<NoteThemeRange, number>>;
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const FONT_FAMILIES: Record<NoteFont, string> = {
+  sans: 'var(--font-roboto)',
+  serif: 'ui-serif, Georgia, Cambria, "Times New Roman", serif',
+  mono: 'var(--font-roboto-mono)',
+};
+const COLOR_VARIABLES: Record<NoteThemeColor, string> = { background: '--background', foreground: '--foreground', accent: '--primary' };
+
+export function parseNoteTheme(input: string | null | undefined): NoteTheme {
+  let stored: unknown;
+  try { stored = JSON.parse(input || '{}'); } catch { return {}; }
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
+  const value = stored as Record<string, unknown>;
+  const theme: NoteTheme = {};
+  if (typeof value.preset === 'string' && Object.hasOwn(NOTE_THEME_PRESETS, value.preset)) theme.preset = value.preset as NoteThemePreset;
+  if (NOTE_FONTS.includes(value.font as NoteFont)) theme.font = value.font as NoteFont;
+  for (const color of NOTE_THEME_COLORS) {
+    const hex = value[color];
+    if (typeof hex === 'string' && HEX.test(hex)) theme[color] = hex.toLowerCase();
+  }
+  for (const key of Object.keys(NOTE_THEME_RANGES) as NoteThemeRange[]) {
+    const { min, max } = NOTE_THEME_RANGES[key];
+    const number = value[key];
+    if (typeof number === 'number' && Number.isFinite(number)) theme[key] = Math.min(max, Math.max(min, number));
+  }
+  return theme;
+}
+
+export function resolveNoteTheme(theme: NoteTheme): Partial<Palette> & { font?: NoteFont } {
+  const preset: Partial<Palette> & { font?: NoteFont } = theme.preset ? NOTE_THEME_PRESETS[theme.preset] : {};
+  return {
+    background: theme.background ?? preset.background,
+    foreground: theme.foreground ?? preset.foreground,
+    accent: theme.accent ?? preset.accent,
+    font: theme.font ?? preset.font,
+  };
+}
+
+export function noteThemeProps(input: string | NoteTheme | null | undefined): { className: string; style: CSSProperties } {
+  const theme = typeof input === 'object' && input ? input : parseNoteTheme(input);
+  const resolved = resolveNoteTheme(theme);
+  const style: Record<string, string> = {};
+  for (const color of NOTE_THEME_COLORS) {
+    const hex = resolved[color];
+    if (hex) style[COLOR_VARIABLES[color]] = hex;
+  }
+  if (resolved.font) style['--note-font'] = FONT_FAMILIES[resolved.font];
+  if (theme.size) style['--note-font-size'] = `${theme.size / 16}rem`;
+  if (theme.lineHeight) style['--note-line-height'] = String(theme.lineHeight);
+  if (theme.width) style['--editor-content-max-width'] = `calc(${theme.width}ch + 28px)`;
+  return {
+    className: NOTE_THEME_COLORS.some(color => resolved[color]) ? 'note-theme' : '',
+    style: style as CSSProperties,
+  };
+}

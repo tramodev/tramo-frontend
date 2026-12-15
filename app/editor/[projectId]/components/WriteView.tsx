@@ -66,6 +66,7 @@ import type { ReorderNotice } from '../hooks/useProjectEditorState';
 import { Trail, Item, TitleAlign } from '../../types';
 import type { MapPreviews } from '@/lib/projects-store';
 import { LexicalReadOnly } from '@/components/project/lexical-read-only';
+import { noteThemeProps } from '@/app/editor/note-theme';
 
 interface WriteViewProps {
   hint?: ReactNode;
@@ -82,6 +83,7 @@ interface WriteViewProps {
   onRetryMapPreviews: () => void;
   trails: Trail[];
   graphColors?: string | null;
+  noteTheme?: string | null;
   activeTrailId: string | undefined;
   trail: Trail | undefined;
   reorderNotice?: ReorderNotice;
@@ -452,6 +454,7 @@ export function WriteView(props: WriteViewProps) {
   const previousTrail = inTrail && trail ? props.trails[props.trails.findIndex(candidate => candidate.id === trail.id) - 1] : undefined;
   const steps = inTrail && trail ? trail.steps : [{ itemId: item.id }];
   const ids = useMemo(() => inTrail && trail ? trail.itemIds : [item.id], [inTrail, trail, item.id]);
+  const theme = useMemo(() => noteThemeProps(props.noteTheme), [props.noteTheme]);
   const focusedId = ids.includes(focusedItemId) ? focusedItemId : item.id;
   const contentReady = ids.every((id) => items[id]?.content != null);
   const context = inTrail ? `trail:${trail!.editorKey ?? trail!.id}` : `item:${item.editorKey ?? item.id}`;
@@ -634,7 +637,7 @@ export function WriteView(props: WriteViewProps) {
           {props.reorderNotice.error && <p className="text-destructive">{props.reorderNotice.error}</p>}
           <button type="button" className="mt-2 text-muted-foreground underline" onClick={props.onDismissReorderNotice}>Dismiss</button>
         </div>}
-        <div className="editor-inner" ref={editorInnerRef} style={{ visibility: revealed ? undefined : 'hidden' }} inert={!revealed}>
+        <div className={`editor-inner ${theme.className}`.trim()} ref={editorInnerRef} style={{ ...theme.style, visibility: revealed ? undefined : 'hidden' }} inert={!revealed}>
           <div className="editor-content-column">
             {props.hint}
             {steps.map((step, index) => {

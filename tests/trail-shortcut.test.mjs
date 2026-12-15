@@ -15,6 +15,7 @@ function setup({ next = true, previous = false, emptyPrevious = false, active = 
       'react/jsx-runtime': { jsx: () => ({}), jsxs: () => ({}), Fragment: 'Fragment' },
       '@/hooks/use-scroll-spy': { useScrollSpy() {} },
       '@/hooks/use-mounted': { useMounted: () => false },
+      '@/app/editor/note-theme': { noteThemeProps: () => ({ className: '', style: {} }) },
       '@/app/editor/[projectId]/hooks/useVirtualNotes': { useVirtualNotes: () => ({ visibleIds: new Set(), selectionIds: new Set(), heights: new Map() }) },
     })[name] ?? {},
   });

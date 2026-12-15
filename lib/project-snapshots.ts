@@ -19,6 +19,7 @@ export interface ProjectSnapshotSummary {
 export interface ProjectSnapshotDetail extends ProjectSnapshotSummary {
   title: string;
   description: string | null;
+  noteTheme: string | null;
   trails: PublicTrail[];
   looseItems: PublicItem[];
 }
@@ -50,6 +51,7 @@ interface ProjectSnapshotDetailDTO extends ProjectSnapshotSummaryDTO {
   content: {
     title: string;
     description: string | null;
+    noteTheme?: string | null;
     trails: SnapshotTrailDTO[];
     looseItems: SnapshotItemDTO[];
   };
@@ -74,6 +76,7 @@ function toDetail(dto: ProjectSnapshotDetailDTO): ProjectSnapshotDetail {
     ...toSummary(dto),
     title: dto.content.title,
     description: dto.content.description ?? null,
+    noteTheme: dto.content.noteTheme ?? null,
     looseItems: dto.content.looseItems.map(toItem),
     trails: dto.content.trails.map((trail) => ({
       id: String(trail.id),

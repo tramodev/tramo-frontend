@@ -12,6 +12,7 @@ import type { ProjectEmbedError } from '@/lib/project-embed-errors';
 import type { Item } from '@/app/editor/types';
 import { ExportProjectButton } from '@/components/editor/export-project-button';
 import { ShareDialog } from '@/components/project/share-dialog';
+import { NoteThemeSheet } from '@/components/editor/note-theme-sheet';
 import { PROJECT_TEXT_MAX_LENGTH } from '@/lib/project-validation';
 import type { SaveStatus } from '../hooks/useAutoSave';
 
@@ -138,6 +139,9 @@ interface EditorActionsProps {
   canShare?: boolean;
   canEdit?: boolean;
   presence?: ReactNode;
+  noteTheme?: string | null;
+  onPreviewNoteTheme?: (theme: string | null) => void;
+  onSaveNoteTheme?: (theme: string) => Promise<void>;
 }
 
 export function EditorActions({
@@ -153,6 +157,9 @@ export function EditorActions({
   canShare = true,
   canEdit = true,
   presence,
+  noteTheme = null,
+  onPreviewNoteTheme,
+  onSaveNoteTheme,
 }: EditorActionsProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -179,6 +186,7 @@ export function EditorActions({
           setHistoryError('');
           beforeExport().then(() => router.push(`/projects/${projectId}/history`), (failure: unknown) => setHistoryError(failure instanceof Error ? failure.message : 'Could not save project changes.'));
         }}><History className="h-[15px] w-[15px]" /></Button>
+        {onPreviewNoteTheme && onSaveNoteTheme && <NoteThemeSheet noteTheme={noteTheme} onPreview={onPreviewNoteTheme} onSave={onSaveNoteTheme} />}
       </>}
       {presence}
       {canShare && <>

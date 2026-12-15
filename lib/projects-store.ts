@@ -19,6 +19,7 @@ export interface Project {
   restoreEpoch: number;
   description: string;
   graphColors: string | null;
+  noteTheme: string | null;
   trails: Trail[];
   items: Record<string, Item>;
   visibility: ProjectVisibility;
@@ -42,6 +43,7 @@ interface ProjectDTO {
   restoreEpoch: number;
   description: string | null;
   graphColors: string | null;
+  noteTheme: string | null;
   visibility: ProjectVisibility | null;
   thumbnailImageUrl: string | null;
   tags: string[] | null;
@@ -116,6 +118,7 @@ function toProjectSummary(dto: ProjectDTO): Project {
     restoreEpoch: dto.restoreEpoch ?? 0,
     description: dto.description ?? "",
     graphColors: dto.graphColors ?? null,
+    noteTheme: dto.noteTheme ?? null,
     trails: [],
     items: {},
     visibility: dto.visibility ?? "private",
@@ -294,6 +297,11 @@ export async function setProjectDescription(id: string, description: string, epo
 export async function setProjectGraphColors(id: string, graphColors: string, epoch = 0): Promise<void> {
   const saved = await apiJson<{ graphColors: string | null }>(`/api/project/${id}`, { epoch, method: "PUT", json: { graphColors } });
   if (saved.graphColors !== graphColors) throw new Error("Graph colors were not saved");
+}
+
+export async function setProjectNoteTheme(id: string, noteTheme: string, epoch = 0): Promise<void> {
+  const saved = await apiJson<{ noteTheme: string | null }>(`/api/project/${id}`, { epoch, method: "PUT", json: { noteTheme } });
+  if (saved.noteTheme !== noteTheme) throw new Error("Note theme was not saved");
 }
 
 export async function setProjectTags(id: string, tags: string, epoch = 0): Promise<void> {

@@ -10,6 +10,7 @@ import { collectPlainText, countTextStats, lastItemStorageKey } from '../../edit
 import {
   getMapPreviews,
   setProjectGraphColors,
+  setProjectNoteTheme,
   renameProject,
   createTrail,
   renameTrail,
@@ -95,6 +96,7 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
   const [visibility, setVisibility] = useState<ProjectVisibility>('private');
   const [description, setDescription] = useState('');
   const [graphColors, setGraphColors] = useState<string | null>(null);
+  const [noteTheme, setNoteTheme] = useState<string | null>(null);
   const [tags, setTags] = useState('');
 
   const [remote, setRemoteState] = useState<Structure>(EMPTY_STRUCTURE);
@@ -291,6 +293,7 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
       setVisibility(project.visibility);
       setDescription(project.description);
       setGraphColors(project.graphColors);
+      setNoteTheme(project.noteTheme);
       setTags(project.tags);
       setRemote(result.structure);
       setOps(Object.entries(pendingTitles).map(([id, title]) => ({ key: `title:${id}`, apply: renameItem(id, title) })));
@@ -359,6 +362,11 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
   const handleSetGraphColors = (colors: string) => pendingSaves.current.track('graph-colors', async () => {
     await setProjectGraphColors(projectId, colors, restoreEpoch);
     setGraphColors(colors);
+  });
+
+  const handleSetNoteTheme = (theme: string) => pendingSaves.current.track('note-theme', async () => {
+    await setProjectNoteTheme(projectId, theme, restoreEpoch);
+    setNoteTheme(theme);
   });
 
   const [contentLoadError, setContentLoadError] = useState(false);
@@ -666,6 +674,8 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
     activeTrail,
     activeTrailId,
     graphColors,
+    noteTheme,
+    previewNoteTheme: setNoteTheme,
     view,
     setView,
     contentLoadError,
@@ -684,6 +694,7 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
     commitItemTitle,
     handleSetItemTitleAlign,
     handleSetGraphColors,
+    handleSetNoteTheme,
     handleSelectItem,
     handleReorderTrailItems,
     handleReorderTrails,

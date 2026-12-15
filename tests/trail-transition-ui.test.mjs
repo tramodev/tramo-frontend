@@ -15,6 +15,7 @@ runInNewContext(source('app/editor/[projectId]/components/WriteView.tsx'), {
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
     '@/hooks/use-scroll-spy': { useScrollSpy: () => {} },
     '@/hooks/use-mounted': { useMounted: () => false },
+    '@/app/editor/note-theme': { noteThemeProps: () => ({ className: '', style: {} }) },
     '@/app/editor/[projectId]/hooks/useVirtualNotes': { useVirtualNotes: () => ({ visibleIds: new Set(['a']), selectionIds: new Set(), heights: new Map() }) },
     '@/components/editor/connections-panel': { ConnectionsPanel: 'ConnectionsPanel' },
     '@/components/editor/trail-connector': { TrailConnector: 'TrailConnector' },

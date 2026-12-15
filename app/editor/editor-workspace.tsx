@@ -188,6 +188,9 @@ export function ProjectEditor({ routeProjectId, user }: { routeProjectId: string
             profile={project.profile}
             canShare={project.role === 'OWNER'}
             canEdit={!readOnly}
+            noteTheme={project.noteTheme}
+            onPreviewNoteTheme={project.previewNoteTheme}
+            onSaveNoteTheme={project.handleSetNoteTheme}
             presence={<PresenceAvatars peers={peers} items={project.items} onSelect={selectPeer} />}
           />
           </>
@@ -263,6 +266,7 @@ export function ProjectEditor({ routeProjectId, user }: { routeProjectId: string
                 onRetryMapPreviews={project.retryMapPreviews}
                 trails={project.trails}
                 graphColors={project.graphColors}
+                noteTheme={project.noteTheme}
                 activeTrailId={project.activeTrailId}
                 trail={project.activeTrail}
                 reorderNotice={project.activeTrailId ? project.reorderNotices[project.activeTrailId] : undefined}

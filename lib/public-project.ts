@@ -38,6 +38,7 @@ export interface PublicProject {
   id: string;
   title: string;
   description: string | null;
+  noteTheme: string | null;
   ownerUsername: string;
   modifiedDate: string;
   thumbnailImageUrl: string | null;
@@ -77,6 +78,7 @@ interface PublicProjectDTO {
   id: number;
   title: string;
   description: string | null;
+  noteTheme: string | null;
   ownerUsername: string;
   modifiedDate: string;
   thumbnailImageUrl: string | null;
@@ -185,6 +187,7 @@ function toPublicProject(data: PublicProjectDTO): PublicProject {
     id: String(data.id),
     title: data.title,
     description: data.description,
+    noteTheme: data.noteTheme ?? null,
     ownerUsername: data.ownerUsername,
     modifiedDate: data.modifiedDate,
     thumbnailImageUrl: data.thumbnailImageUrl,
