@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 function setup({ inTrail = true } = {}) {
   const states = [], refs = [], effects = [], requests = [], applied = [], replacements = [], saves = [];
-  let si = 0, ri = 0, initialized = false, inspect, now = 0, timerId = 0, collapsed = false, captures = 0;
+  let si = 0, ri = 0, initialized = false, inspect, now = 0, timerId = 0, collapsed = false, captures = 0, anchorNode = {};
   let rect = { top: 80, bottom: 100, left: 100 };
   let viewport = { top: 0, bottom: 600, left: 0, right: 1000 };
   const portals = [];
@@ -34,7 +34,7 @@ function setup({ inTrail = true } = {}) {
         replaceExtractedSelection: (...args) => { replacements.push(args); return replaceResult; } },
       '@/lib/extract-selection-client': { getExtractionTrailCount: async () => 2, extractSelection: (...args) => new Promise((resolve, reject) => requests.push({ args, resolve, reject })) },
     })[name],
-    window: { innerWidth: 1000, getSelection: () => ({ get isCollapsed() { return collapsed; }, rangeCount: 1, anchorNode: {}, focusNode: {}, getRangeAt: () => ({ getBoundingClientRect: () => rect }) }), addEventListener: () => {}, removeEventListener: () => {} },
+    window: { innerWidth: 1000, getSelection: () => ({ get isCollapsed() { return collapsed; }, rangeCount: 1, anchorNode, focusNode: {}, getRangeAt: () => ({ getBoundingClientRect: () => rect }) }), addEventListener: () => {}, removeEventListener: () => {} },
     document: { body: {}, addEventListener: (_, fn) => { inspect = fn; }, removeEventListener: () => {} },
   });
   const actions = { beforeExtract: async () => { saves.push('save'); if (failSave) throw new Error('Save failed'); }, onExtracted: (...args) => applied.push(args) };
@@ -43,7 +43,7 @@ function setup({ inTrail = true } = {}) {
   function button(label) { return render().find(node => node.type === 'Button' && node.props.children === label); }
   function open() { render(); inspect(); advance(16); button('Extract to new note').props.onClick(); render().find(node => node.type === 'Input').props.onChange({ target: { value: 'New note' } }); }
   const result = { item: { id: 'new', title: 'New note', content: 'extracted' }, steps: [] };
-  return { render, button, open, advance, inspect: () => inspect(), setRect: next => { rect = next; }, setViewport: next => { viewport = next; }, container, portals, collapse: () => { collapsed = true; }, captures: () => captures, result, requests, applied, replacements, saves, prepared, failSave: () => { failSave = true; }, selectionChanged: () => { replaceResult = false; }, content: () => current, editable: () => editable };
+  return { render, button, open, advance, inspect: () => inspect(), setRect: next => { rect = next; }, setViewport: next => { viewport = next; }, container, portals, collapse: () => { collapsed = true; }, selectInside: node => { anchorNode = node; }, captures: () => captures, result, requests, applied, replacements, saves, prepared, failSave: () => { failSave = true; }, selectionChanged: () => { replaceResult = false; }, content: () => current, editable: () => editable };
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
@@ -69,6 +69,14 @@ test('a selection changed while extracting is left in place and reported', async
   const s = setup(); s.open(); await settle(); s.selectionChanged(); s.button('Extract').props.onClick(); await settle(); s.requests[0].resolve(s.result); await settle();
   expect(s.applied).toHaveLength(1);
   expect(JSON.stringify(s.render().find(node => node.props.role === 'status').props.children)).toContain('left in place');
+});
+
+test('selections inside an embed do not offer extraction', () => {
+  const s = setup(); s.render();
+  const decorator = { contains: () => true };
+  s.selectInside({ closest: selector => selector === '[data-lexical-decorator]' ? decorator : null });
+  s.inspect(); s.advance(16);
+  expect(s.render().find(node => node.props.className?.includes('absolute z-10'))).toBeUndefined();
 });
 
 test('floats above the selection without debounce and stays anchored while extending down', () => {

@@ -44,6 +44,8 @@ export default function ExtractSelectionPlugin({ projectId, itemId, trail, share
       const container = root?.closest<HTMLElement>('.editor-inner');
       if (!root || !container || !selection || selection.isCollapsed || !selection.rangeCount
           || !root.contains(selection.anchorNode) && !root.contains(selection.focusNode)) { setAvailable(null); return; }
+      const anchor = selection.anchorNode && 'closest' in selection.anchorNode ? selection.anchorNode as Element : selection.anchorNode?.parentElement;
+      if (anchor?.closest('[data-lexical-decorator]')?.contains(selection.focusNode)) { setAvailable(null); return; }
       const range = selection.getRangeAt(0), rect = range.getBoundingClientRect();
       const viewport = container.getBoundingClientRect();
       if (rect.bottom <= viewport.top || rect.top >= viewport.bottom) { setAvailable(null); return; }
