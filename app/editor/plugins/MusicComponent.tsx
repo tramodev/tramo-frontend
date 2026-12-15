@@ -362,7 +362,7 @@ export default function MusicComponent({ abc, nodeKey, invalidSource = false }: 
         onDoubleClick={editing ? undefined : () => startEditing()}
       >
         {!editing && renderError ? <><pre className="embed-raw">{abc}</pre><span id={`music-error-${nodeKey}`} title={renderError} className="embed-error-label">{invalid ? 'music score with errors' : renderError}</span></> : <div ref={scoreRef} role="img" aria-label="Music score" />}
-        {!editing && isEditable && isSelected && <button type="button" className="inline-flex min-h-6 items-center rounded px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit score</button>}
+        {!editing && isEditable && isSelected && <button type="button" className="editor-embed-edit inline-flex min-h-6 items-center rounded border border-border bg-background px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit score</button>}
         {(editing || !renderError) && rendered !== null && <MusicPlayback key={rendered} abc={rendered} />}
       </div>
       {editing && <div ref={panelRef} className="editor-music-editor editor-embed-panel" onKeyDown={event => event.stopPropagation()}>

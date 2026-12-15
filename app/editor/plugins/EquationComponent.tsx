@@ -392,7 +392,7 @@ export default function EquationComponent({
         {!editing && renderedError && <TooltipContent className="max-w-xs">{renderedError}</TooltipContent>}
       </Tooltip>
       {!editing && renderedError && <span id={`equation-error-${nodeKey}`} className="embed-error-label">equation with errors</span>}
-      {!editing && isEditable && isSelected && <button type="button" className="inline-flex min-h-6 items-center rounded px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit equation</button>}
+      {!editing && isEditable && isSelected && <button type="button" className="editor-embed-edit inline-flex min-h-6 items-center rounded border border-border bg-background px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit equation</button>}
       {editing && <span
         ref={panelRef}
         onKeyDown={event => event.stopPropagation()}

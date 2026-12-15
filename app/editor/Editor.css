@@ -470,6 +470,19 @@ div.editor-equation {
   display: inline;
 }
 
+.editor-embed-edit {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 10;
+}
+
+.editor-embed-anchor.inline .editor-embed-edit {
+  top: calc(100% + 2px);
+  right: auto;
+  left: 0;
+}
+
 .editor-embed-panel {
   position: absolute;
   top: calc(100% + 4px);

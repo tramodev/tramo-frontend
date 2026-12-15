@@ -366,7 +366,7 @@ export default function GraphComponent({ equation, nodeKey, invalidSource = fals
         onDoubleClick={editing ? undefined : () => startEditing()}
       >
         {!editing && renderError ? <><pre className="embed-raw">{equation}</pre><span id={`graph-error-${nodeKey}`} title={renderError} className="embed-error-label">graph with errors</span></> : <GraphView equation={editing ? preview : equation} zoomable />}
-        {!editing && isEditable && isSelected && <button type="button" className="inline-flex min-h-6 items-center rounded px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit graph</button>}
+        {!editing && isEditable && isSelected && <button type="button" className="editor-embed-edit inline-flex min-h-6 items-center rounded border border-border bg-background px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit graph</button>}
       </div>
       {editing && <div ref={panelRef} className="editor-music-editor editor-embed-panel" onKeyDown={event => event.stopPropagation()}>
         <textarea
