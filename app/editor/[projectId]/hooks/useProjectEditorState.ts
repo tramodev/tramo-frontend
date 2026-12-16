@@ -10,7 +10,6 @@ import { collectPlainText, countTextStats, lastItemStorageKey } from '../../edit
 import {
   getMapPreviews,
   setProjectGraphColors,
-  setProjectNoteTheme,
   renameProject,
   createTrail,
   renameTrail,
@@ -28,6 +27,7 @@ import {
 } from '@/lib/projects-store';
 import { resolveItemTrail } from '../../trail-navigation';
 import { getEditorBootstrap } from '@/lib/editor-bootstrap-client';
+import { setNoteThemePreference } from '@/lib/note-theme-prefs';
 import type { ProjectRole } from '@/lib/projects-store';
 import { acceptLoadedContents, getItemContent, getTrailContents, resetItemContents } from '@/lib/item-content-client';
 import type { ExtractionResult } from '@/lib/extract-selection-client';
@@ -293,7 +293,7 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
       setVisibility(project.visibility);
       setDescription(project.description);
       setGraphColors(project.graphColors);
-      setNoteTheme(project.noteTheme);
+      setNoteTheme(result.noteTheme);
       setTags(project.tags);
       setRemote(result.structure);
       setOps(Object.entries(pendingTitles).map(([id, title]) => ({ key: `title:${id}`, apply: renameItem(id, title) })));
@@ -365,7 +365,7 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
   });
 
   const handleSetNoteTheme = (theme: string) => pendingSaves.current.track('note-theme', async () => {
-    await setProjectNoteTheme(projectId, theme, restoreEpoch);
+    await setNoteThemePreference(theme);
     setNoteTheme(theme);
   });
 

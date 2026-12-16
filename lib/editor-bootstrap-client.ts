@@ -38,12 +38,13 @@ export async function getEditorBootstrap(id: string, noteId?: string | null, tra
     structure,
     restoreEpoch: dto.restoreEpoch,
     historyUnavailable: dto.historyUnavailable,
-    project: { id: dto.id, restoreEpoch: dto.restoreEpoch, title: dto.title, description: dto.description ?? '', graphColors: dto.graphColors, noteTheme: dto.noteTheme,
+    project: { id: dto.id, restoreEpoch: dto.restoreEpoch, title: dto.title, description: dto.description ?? '', graphColors: dto.graphColors,
       visibility: dto.visibility, tags: dto.tags.join(', '), trails, items } as Project,
     selectedItemId: dto.selectedItemId == null ? undefined : String(dto.selectedItemId),
     selectedTrailId: dto.selectedTrailId == null ? undefined : String(dto.selectedTrailId),
     contents: dto.contents,
     profile: { username: dto.username, imageUrl: dto.imageUrl },
+    noteTheme: dto.noteTheme,
     role: dto.role ?? 'OWNER',
   };
 }
