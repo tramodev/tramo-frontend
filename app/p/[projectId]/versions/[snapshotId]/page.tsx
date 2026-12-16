@@ -36,7 +36,7 @@ export default async function PublicVersionPage({
 
   return (
     <PublicProjectView
-      project={{ ...project, title: snapshot.title, description: snapshot.description, noteTheme: snapshot.noteTheme, trails: snapshot.trails, looseItems: snapshot.looseItems }}
+      project={{ ...project, title: snapshot.title, description: snapshot.description, trails: snapshot.trails, looseItems: snapshot.looseItems }}
       snapshot={{ id: snapshot.id, version: snapshot.version, createdAt: snapshot.createdAt }}
       homeHref={homeHref}
       isLoggedIn={loggedIn}

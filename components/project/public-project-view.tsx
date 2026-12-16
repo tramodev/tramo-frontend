@@ -29,9 +29,8 @@ import type { Item, Trail } from "@/app/editor/types"
 import { useMounted } from "@/hooks/use-mounted"
 import { useScrollSpy } from "@/hooks/use-scroll-spy"
 import { useVirtualNotes } from "@/app/editor/[projectId]/hooks/useVirtualNotes"
-import { noteThemeProps } from "@/app/editor/note-theme"
 
-type ReaderProject = Pick<PublicProject, 'id' | 'title' | 'description' | 'noteTheme' | 'ownerUsername' | 'trails' | 'looseItems'>
+type ReaderProject = Pick<PublicProject, 'id' | 'title' | 'description' | 'ownerUsername' | 'trails' | 'looseItems'>
 
 function toEditorShape(project: ReaderProject): { trails: Trail[]; items: Record<string, Item> } {
   const items: Record<string, Item> = {};
@@ -99,7 +98,6 @@ export function PublicProjectView({
   const [connectionsPanelOpen, setConnectionsPanelOpen] = useState(false)
 
   const { trails, items } = useMemo(() => toEditorShape(project), [project])
-  const theme = useMemo(() => noteThemeProps(project.noteTheme), [project.noteTheme])
 
   const selected = entries.find(entry => entry.id === selectedId) ?? entries[0]
   const selectedItem = selected?.item ?? selected?.section.items[0]
@@ -295,7 +293,7 @@ export function PublicProjectView({
             />
           ) : (
             <div className="editor-container flex min-h-0 min-w-0 flex-1 flex-col">
-              <div ref={columnRef} className={`editor-inner ${theme.className}`.trim()} style={{ ...theme.style, paddingInline: 'clamp(12px, 4vw, 48px)' }}>
+              <div ref={columnRef} className="editor-inner" style={{ paddingInline: 'clamp(12px, 4vw, 48px)' }}>
                 <div className="editor-content-column [overflow-wrap:anywhere]">
                   {snapshot && <div className="mt-4 rounded-lg border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
                     You&apos;re viewing Version {snapshot.version} · <time dateTime={snapshot.createdAt}>

@@ -25,7 +25,6 @@ function load(path, modules = {}, globals = {}) {
     },
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
     '@/hooks/use-mounted': { useMounted: () => true },
-    '@/app/editor/note-theme': { noteThemeProps: () => ({ className: '', style: {} }) },
     '@/app/editor/[projectId]/hooks/useVirtualNotes': { useVirtualNotes: () => ({ visibleIds: new Set(), selectionIds: new Set(), heights: new Map() }) },
     ...modules,
   })[name] ?? {}, ...globals });
