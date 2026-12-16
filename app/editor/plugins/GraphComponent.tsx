@@ -349,6 +349,7 @@ export default function GraphComponent({ equation, nodeKey, invalidSource = fals
 
   const editing = isEditing && isEditable;
   const draftError = editing && draft.trim() ? lengthError ?? error : null;
+  const shownError = useMemo(() => (editing ? graphOf(preview).error : renderError), [editing, preview, renderError]);
   if (renderError && !isEditable) {
     return <div role="note" aria-label="Unrendered graph"><pre className="embed-raw">{equation}</pre><span className="embed-render-note">could not render</span></div>;
   }
@@ -358,14 +359,14 @@ export default function GraphComponent({ equation, nodeKey, invalidSource = fals
       <div
         ref={graphBoxRef}
         data-embed-key={nodeKey}
-        className={`editor-music-rendered${isSelected && !editing ? ' selected' : ''}${!editing && renderError ? ' embed-invalid' : ''}${draftError ? ' editor-graph-stale' : ''}`}
+        className={`editor-music-rendered${isSelected && !editing ? ' selected' : ''}${shownError ? ' embed-invalid' : ''}${draftError ? ' editor-graph-stale' : ''}`}
         tabIndex={isEditable && !editing ? 0 : undefined}
         aria-invalid={!editing && renderError ? true : undefined}
         aria-describedby={!editing && renderError ? `graph-error-${nodeKey}` : undefined}
         onKeyDown={event => { event.stopPropagation(); if (!editing && event.key === 'Enter') { event.preventDefault(); startEditing(); } }}
         onDoubleClick={editing ? undefined : () => startEditing()}
       >
-        {!editing && renderError ? <><pre className="embed-raw">{equation}</pre><span id={`graph-error-${nodeKey}`} title={renderError} className="embed-error-label">graph with errors</span></> : <GraphView equation={editing ? preview : equation} zoomable />}
+        {shownError ? <><pre className="embed-raw">{equation}</pre><span id={editing ? undefined : `graph-error-${nodeKey}`} title={shownError} className="embed-error-label">graph with errors</span></> : <GraphView equation={editing ? preview : equation} zoomable />}
         {!editing && isEditable && isSelected && <button type="button" className="editor-embed-edit inline-flex min-h-6 items-center rounded border border-border bg-background px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit graph</button>}
       </div>
       {editing && <div ref={panelRef} className="editor-music-editor editor-embed-panel" onKeyDown={event => event.stopPropagation()}>

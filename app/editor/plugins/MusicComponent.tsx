@@ -344,6 +344,7 @@ export default function MusicComponent({ abc, nodeKey, invalidSource = false }: 
   const invalid = !!renderError && !validation?.unavailable;
 
   const editing = isEditing && isEditable;
+  const raw = editing ? rendered === null && !(validation?.source === draft && !validation.error) : !!renderError;
   if (renderError && !isEditable) {
     const raw = <pre className="embed-raw">{abc}</pre>;
     return <div role="note" aria-label="Unrendered music score">{abc.split('\n').length > 6 ? <details><summary>View ABC source</summary>{raw}</details> : raw}<span className="embed-render-note">could not render</span></div>;
@@ -354,14 +355,14 @@ export default function MusicComponent({ abc, nodeKey, invalidSource = false }: 
       <div
         ref={scoreBoxRef}
         data-embed-key={nodeKey}
-        className={`editor-music-rendered${isSelected && !editing ? ' selected' : ''}${!editing && invalid ? ' embed-invalid' : ''}`}
+        className={`editor-music-rendered${isSelected && !editing ? ' selected' : ''}${raw && (editing || invalid) ? ' embed-invalid' : ''}`}
         tabIndex={isEditable && !editing ? 0 : undefined}
         aria-invalid={!editing && invalid ? true : undefined}
         aria-describedby={!editing && renderError ? `music-error-${nodeKey}` : undefined}
         onKeyDown={event => { event.stopPropagation(); if (!editing && event.key === 'Enter') { event.preventDefault(); startEditing(); } }}
         onDoubleClick={editing ? undefined : () => startEditing()}
       >
-        {!editing && renderError ? <><pre className="embed-raw">{abc}</pre><span id={`music-error-${nodeKey}`} title={renderError} className="embed-error-label">{invalid ? 'music score with errors' : renderError}</span></> : <div ref={scoreRef} role="img" aria-label="Music score" />}
+        {raw ? <><pre className="embed-raw">{abc}</pre><span id={editing ? undefined : `music-error-${nodeKey}`} title={renderError ?? undefined} className="embed-error-label">{editing || invalid ? 'music score with errors' : renderError}</span></> : <div ref={scoreRef} role="img" aria-label="Music score" />}
         {!editing && isEditable && isSelected && <button type="button" className="editor-embed-edit inline-flex min-h-6 items-center rounded border border-border bg-background px-2 text-xs text-primary hover:bg-muted" onKeyDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); startEditing(); }}>Edit score</button>}
         {(editing || !renderError) && rendered !== null && <MusicPlayback key={rendered} abc={rendered} />}
       </div>
