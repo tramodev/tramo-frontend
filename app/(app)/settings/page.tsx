@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Calendar, User, CreditCard, Shield, Bell } from "lucide-react"
+import { Calendar, User, CreditCard, Shield, Bell, Palette } from "lucide-react"
 import { SettingsView } from "@/components/profile/settings-view"
 import { PlanPanel } from "@/components/profile/plan-panel"
 import { PrivacySettings } from "@/components/profile/privacy-settings"
 import { NotificationSettings } from "@/components/profile/notification-settings"
+import { NoteThemeSettings } from "@/components/profile/note-theme-settings"
 import { getNotificationPreferences } from "@/lib/notification-prefs"
+import { getNoteThemePreference } from "@/lib/note-theme-prefs"
 import { getMyProfile } from "@/lib/profile"
 import { getSubscriptionStatus } from "@/lib/subscription"
 import { getUsername } from "@/lib/auth"
@@ -20,11 +22,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-type Tab = "account" | "plan" | "notifications" | "privacy"
+type Tab = "account" | "editor" | "plan" | "notifications" | "privacy"
 
-const TAB_KEYS: Tab[] = ["account", "plan", "notifications", "privacy"]
+const TAB_KEYS: Tab[] = ["account", "editor", "plan", "notifications", "privacy"]
 const TABS: { key: Tab; label: string; icon: typeof User }[] = [
   { key: "account", label: "Account", icon: User },
+  { key: "editor", label: "Editor", icon: Palette },
   { key: "plan", label: "Plan", icon: CreditCard },
   { key: "notifications", label: "Notifications", icon: Bell },
   { key: "privacy", label: "Privacy", icon: Shield },
@@ -46,11 +49,12 @@ export default async function SettingsPage({
     : [null, null]
 
   const notificationPrefs = tab === "notifications" ? await getNotificationPreferences() : null
+  const noteTheme = tab === "editor" ? await getNoteThemePreference() : null
 
   return (
     <main id="main-content" tabIndex={-1} className="container-app flex-1">
       <div className="pt-9 px-6 md:px-12 pb-16">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-[13.5rem_minmax(0,1fr)] md:gap-14 items-start">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-[13.5rem_minmax(0,1fr)] md:gap-14 xl:grid-cols-[13.5rem_minmax(0,1fr)_13.5rem] items-start">
           <nav aria-label="Settings" className="flex flex-col gap-1 md:sticky md:top-6">
             <h1 className="font-display text-[2.25rem] font-normal leading-[1.1] mb-8">Settings</h1>
             {TABS.map(({ key, label, icon: Icon }) => (
@@ -68,7 +72,7 @@ export default async function SettingsPage({
             ))}
           </nav>
 
-          <div className="min-w-0 w-full max-w-[35rem] flex flex-col gap-11">
+          <div className="min-w-0 w-full max-w-[35rem] xl:mx-auto flex flex-col gap-11">
             {tab === "account" && (
               <>
                 <section>
@@ -99,6 +103,7 @@ export default async function SettingsPage({
                 <SettingsView />
               </>
             )}
+            {tab === "editor" && <NoteThemeSettings initialTheme={noteTheme} />}
             {tab === "plan" && <PlanPanel initialStatus={await getSubscriptionStatus()} patreonStatus={patreon} />}
             {tab === "notifications" && notificationPrefs && (
               <NotificationSettings

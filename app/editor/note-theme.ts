@@ -11,15 +11,17 @@ export const NOTE_THEME_RANGES = {
 export type NoteFont = typeof NOTE_FONTS[number];
 export type NoteThemeColor = typeof NOTE_THEME_COLORS[number];
 export type NoteThemeRange = keyof typeof NOTE_THEME_RANGES;
-type Palette = Record<NoteThemeColor, string>;
+export type Palette = Record<NoteThemeColor, string>;
 
 export const DEFAULT_NOTE_PALETTE: Palette = { background: '#ffffff', foreground: '#111111', accent: '#1a1a1a' };
 export const NOTE_THEME_PRESETS = {
   paper: { label: 'Paper', background: '#fbf8f1', foreground: '#2b2722', accent: '#8a4b2a', font: 'serif' },
   sepia: { label: 'Sepia', background: '#f1e7d0', foreground: '#433422', accent: '#9c5b25' },
   'solarized-light': { label: 'Solarized Light', background: '#fdf6e3', foreground: '#586e75', accent: '#268bd2' },
+  'github-light': { label: 'GitHub Light', background: '#ffffff', foreground: '#1f2328', accent: '#0969da' },
   'solarized-dark': { label: 'Solarized Dark', background: '#002b36', foreground: '#93a1a1', accent: '#2aa198' },
   nord: { label: 'Nord', background: '#2e3440', foreground: '#d8dee9', accent: '#88c0d0' },
+  dracula: { label: 'Dracula', background: '#282a36', foreground: '#f8f8f2', accent: '#bd93f9' },
   terminal: { label: 'Terminal', background: '#0c0c0c', foreground: '#33ff66', accent: '#ffcc00', font: 'mono' },
 } as const satisfies Record<string, Palette & { label: string; font?: NoteFont }>;
 
@@ -33,7 +35,7 @@ const FONT_FAMILIES: Record<NoteFont, string> = {
   serif: 'ui-serif, Georgia, Cambria, "Times New Roman", serif',
   mono: 'var(--font-roboto-mono)',
 };
-const COLOR_VARIABLES: Record<NoteThemeColor, string> = { background: '--background', foreground: '--foreground', accent: '--primary' };
+export const COLOR_VARIABLES: Record<NoteThemeColor, string> = { background: '--background', foreground: '--foreground', accent: '--primary' };
 
 export function parseNoteTheme(input: string | null | undefined): NoteTheme {
   let stored: unknown;

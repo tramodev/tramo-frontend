@@ -14,6 +14,7 @@ import { PresenceAvatars } from '@/app/editor/[projectId]/components/PresenceAva
 import { peersByItem, premountedItems, type Peer } from '@/app/editor/presence';
 import { EditorTitleSlot, EditorActions } from '@/app/editor/[projectId]/components/EditorHeader';
 import { WriteView } from '@/app/editor/[projectId]/components/WriteView';
+import { noteThemeProps } from '@/app/editor/note-theme';
 import { startExistingProject } from '@/lib/projects-store';
 import { TaskHint } from '@/components/editor/task-hint';
 import { GraphView } from '@/components/editor/graph-view';
@@ -61,6 +62,17 @@ export function ProjectEditor({ routeProjectId, user }: { routeProjectId: string
     try { localStorage.setItem(CONNECTIONS_OPEN_STORAGE_KEY, String(connectionsPanelOpen)); } catch {}
   }, [connectionsPanelOpen]);
   const project = useProjectEditorState(routeProjectId, connectionsPanelOpen, user);
+  useEffect(() => {
+    const root = document.documentElement;
+    const { className, style } = noteThemeProps(project.noteTheme);
+    const entries = Object.entries(style);
+    for (const [name, value] of entries) root.style.setProperty(name, String(value));
+    if (className) root.classList.add(className);
+    return () => {
+      for (const [name] of entries) root.style.removeProperty(name);
+      if (className) root.classList.remove(className);
+    };
+  }, [project.noteTheme]);
   const hasPendingEmbedDraft = useSyncExternalStore(subscribeEmbedDrafts, hasPendingEmbedDrafts, () => false);
   const projectId = project.projectId;
   const { refreshProject } = project;
@@ -188,9 +200,6 @@ export function ProjectEditor({ routeProjectId, user }: { routeProjectId: string
             profile={project.profile}
             canShare={project.role === 'OWNER'}
             canEdit={!readOnly}
-            noteTheme={project.noteTheme}
-            onPreviewNoteTheme={project.previewNoteTheme}
-            onSaveNoteTheme={project.handleSetNoteTheme}
             presence={<PresenceAvatars peers={peers} items={project.items} onSelect={selectPeer} />}
           />
           </>

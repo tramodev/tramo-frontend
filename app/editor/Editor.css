@@ -54,15 +54,34 @@
   flex-direction: column;
 }
 
-.note-theme {
+.note-theme,
+:root.note-theme {
   --muted: color-mix(in srgb, var(--foreground) 6%, var(--background));
   --muted-foreground: color-mix(in srgb, var(--foreground) 62%, var(--background));
   --border: color-mix(in srgb, var(--foreground) 14%, var(--background));
   --input: var(--border);
+  --surface-container-high: color-mix(in srgb, var(--foreground) 7%, var(--background));
   --surface-container-highest: color-mix(in srgb, var(--foreground) 10%, var(--background));
-  --secondary: var(--muted);
+  --secondary: color-mix(in srgb, var(--foreground) 11%, var(--background));
   --secondary-foreground: var(--foreground);
+  --tertiary: var(--secondary);
+  --tertiary-foreground: var(--foreground);
+  --accent: color-mix(in srgb, var(--foreground) 15%, var(--background));
+  --accent-foreground: var(--foreground);
+  --card: var(--surface-container-high);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-container-high);
+  --popover-foreground: var(--foreground);
   --primary-foreground: var(--background);
+  --ring: var(--primary);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--background);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--primary);
   background-color: var(--background);
   color: var(--foreground);
 }

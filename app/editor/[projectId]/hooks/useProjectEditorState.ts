@@ -27,7 +27,6 @@ import {
 } from '@/lib/projects-store';
 import { resolveItemTrail } from '../../trail-navigation';
 import { getEditorBootstrap } from '@/lib/editor-bootstrap-client';
-import { setNoteThemePreference } from '@/lib/note-theme-prefs';
 import type { ProjectRole } from '@/lib/projects-store';
 import { acceptLoadedContents, getItemContent, getTrailContents, resetItemContents } from '@/lib/item-content-client';
 import type { ExtractionResult } from '@/lib/extract-selection-client';
@@ -364,11 +363,6 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
     setGraphColors(colors);
   });
 
-  const handleSetNoteTheme = (theme: string) => pendingSaves.current.track('note-theme', async () => {
-    await setNoteThemePreference(theme);
-    setNoteTheme(theme);
-  });
-
   const [contentLoadError, setContentLoadError] = useState(false);
   const [contentRetry, setContentRetry] = useState(0);
   const retryContent = () => setContentRetry((n) => n + 1);
@@ -675,7 +669,6 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
     activeTrailId,
     graphColors,
     noteTheme,
-    previewNoteTheme: setNoteTheme,
     view,
     setView,
     contentLoadError,
@@ -694,7 +687,6 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
     commitItemTitle,
     handleSetItemTitleAlign,
     handleSetGraphColors,
-    handleSetNoteTheme,
     handleSelectItem,
     handleReorderTrailItems,
     handleReorderTrails,
