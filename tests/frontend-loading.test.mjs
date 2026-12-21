@@ -119,6 +119,13 @@ test('the graph view loads the graph runtime on demand', () => {
   expect(source).not.toMatch(/import\s+\{\s*KnowledgeGraph\s*\}\s+from/);
 });
 
+test('the graph never scopes the app dark palette over the note theme', () => {
+  const source = readFileSync('components/editor/knowledge-graph.tsx', 'utf8');
+  expect(source).toContain('colorMode="light"');
+  expect(source).not.toContain('resolvedTheme');
+  expect(readFileSync('app/globals.css', 'utf8')).toMatch(/\.knowledge-graph \.react-flow \{[^}]*--xy-controls-button-background-color: var\(--popover\)/);
+});
+
 test('the connections panel draws its map without the graph runtime', () => {
   const source = readFileSync('components/editor/connections-panel.tsx', 'utf8');
   expect(source).not.toContain('knowledge-graph');

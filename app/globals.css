@@ -359,6 +359,16 @@ button[class~="focus:ring-2"]:focus:not(:focus-visible) {
   border-radius: var(--radius-sm);
 }
 
+.knowledge-graph .react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: var(--muted-foreground);
+  --xy-controls-button-background-color: var(--popover);
+  --xy-controls-button-background-color-hover: var(--muted);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-color-hover: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+}
+
 .knowledge-graph .react-flow__edge-interaction {
   stroke: var(--primary);
   pointer-events: stroke;
