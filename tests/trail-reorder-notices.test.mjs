@@ -91,6 +91,7 @@ async function setup(extraTrails = []) {
         useEffect: fn => { if (initial) effects.push(fn); },
       },
       'next/navigation': { useRouter: () => router },
+      '@/app/editor/note-theme': { readCachedNoteTheme: () => null, cacheNoteTheme() {} },
       '@/lib/editor-bootstrap-client': {
         getEditorBootstrap: async () => { bootstraps++; return { structure: { version: 0, restoreEpoch: 0, items: Object.fromEntries(Object.entries(items).map(([id, item]) => [id, { id: item.id, title: item.title }])), trails: [trail, ...extraTrails] }, project: { title: 'Project', visibility: 'private', description: '', graphColors: null, tags: '', items, trails: [trail, ...extraTrails] }, contents: Object.fromEntries(Object.entries(items).map(([id, item]) => [id, item.content])), profile: { username: 'owner', imageUrl: null }, selectedItemId: 'a', selectedTrailId: 'trail' }; },
       },

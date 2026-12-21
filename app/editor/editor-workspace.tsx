@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter, useSelectedLayoutSegments } from 'next/navigation';
 import type { UserProfile } from '@/lib/profile';
 import { FolderPlus, Loader2, Type } from 'lucide-react';
@@ -62,7 +62,7 @@ export function ProjectEditor({ routeProjectId, user }: { routeProjectId: string
     try { localStorage.setItem(CONNECTIONS_OPEN_STORAGE_KEY, String(connectionsPanelOpen)); } catch {}
   }, [connectionsPanelOpen]);
   const project = useProjectEditorState(routeProjectId, connectionsPanelOpen, user);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const { className, style: { colorScheme, ...variables } } = noteThemeProps(project.noteTheme);
     const entries = Object.entries(variables);

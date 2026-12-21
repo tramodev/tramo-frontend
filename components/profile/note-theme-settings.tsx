@@ -13,6 +13,7 @@ import {
   NOTE_THEME_COLORS,
   NOTE_THEME_PRESETS,
   NOTE_THEME_RANGES,
+  cacheNoteTheme,
   noteThemeColors,
   noteThemeProps,
   parseNoteTheme,
@@ -99,7 +100,10 @@ export function NoteThemeSettings({ initialTheme }: { initialTheme: string | nul
     inFlight.current++
     void setNoteThemePreference(current.next).catch(() => ({ error: "failed" })).then(result => {
       if (result.error) {
-        if (!pending.current && inFlight.current === 1) setValue(saved.current)
+        if (!pending.current && inFlight.current === 1) {
+          setValue(saved.current)
+          cacheNoteTheme(saved.current)
+        }
         setSaveError(true)
         return
       }
@@ -123,6 +127,7 @@ export function NoteThemeSettings({ initialTheme }: { initialTheme: string | nul
   const update = (next: NoteTheme) => {
     const serialized = JSON.stringify(next)
     setValue(serialized)
+    cacheNoteTheme(serialized)
     setSaveError(false)
     if (pending.current) clearTimeout(pending.current.timer)
     pending.current = { timer: setTimeout(() => flushRef.current(), SAVE_DELAY), next: serialized }

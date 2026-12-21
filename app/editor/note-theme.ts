@@ -37,6 +37,19 @@ const FONT_FAMILIES: Record<NoteFont, string> = {
 };
 export const COLOR_VARIABLES: Record<NoteThemeColor, string> = { background: '--background', foreground: '--foreground', accent: '--primary' };
 
+export const NOTE_THEME_STORAGE_KEY = 'tramo:noteTheme';
+
+export function readCachedNoteTheme(): string | null {
+  try { return localStorage.getItem(NOTE_THEME_STORAGE_KEY); } catch { return null; }
+}
+
+export function cacheNoteTheme(value: string | null) {
+  try {
+    if (value) localStorage.setItem(NOTE_THEME_STORAGE_KEY, value);
+    else localStorage.removeItem(NOTE_THEME_STORAGE_KEY);
+  } catch {}
+}
+
 export function noteThemeColors(theme: NoteTheme): NoteThemeColors | undefined {
   if (!NOTE_THEME_COLORS.some(color => theme[color])) return undefined;
   return { preset: theme.preset, background: theme.background, foreground: theme.foreground, accent: theme.accent };
