@@ -7,7 +7,7 @@ const exports = {};
 runInNewContext(ts.transpileModule(readFileSync('app/editor/note-theme.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { exports, JSON, Math, Number, Object, String });
-const { noteThemeProps, parseNoteTheme } = exports;
+const { contrastRatio, noteThemeProps, parseNoteTheme } = exports;
 const plain = value => JSON.parse(JSON.stringify(value));
 
 test.each([
@@ -82,4 +82,10 @@ test('a single custom color leaves the rest to the app palette', () => {
     className: 'note-theme',
     style: { '--primary': '#abcdef', '--note-link': '#abcdef' },
   });
+});
+
+test('measures contrast like WCAG', () => {
+  expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21);
+  expect(contrastRatio('#ffffff', '#000000')).toBeCloseTo(21);
+  expect(contrastRatio('#777777', '#ffffff')).toBeCloseTo(4.48, 2);
 });

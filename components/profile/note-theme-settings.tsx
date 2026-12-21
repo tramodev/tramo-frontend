@@ -9,6 +9,7 @@ import { useMounted } from "@/hooks/use-mounted"
 import { setNoteThemePreference } from "@/lib/note-theme-prefs"
 import {
   COLOR_VARIABLES,
+  contrastRatio,
   DEFAULT_NOTE_PALETTE,
   NOTE_THEME_COLORS,
   NOTE_THEME_PRESETS,
@@ -91,6 +92,7 @@ export function NoteThemeSettings({ initialTheme }: { initialTheme: string | nul
   const custom = isCustom ? noteThemeColors(theme) : theme.custom
   const kept = { size: theme.size, lineHeight: theme.lineHeight, width: theme.width, custom }
   const base = useMounted() ? appPalette() : DEFAULT_NOTE_PALETTE
+  const contrast = contrastRatio(resolved.foreground ?? base.foreground, resolved.background ?? base.background)
 
   const flush = () => {
     const current = pending.current
@@ -170,14 +172,21 @@ export function NoteThemeSettings({ initialTheme }: { initialTheme: string | nul
           <h3 className="mb-1 text-sm font-medium">Make it your own</h3>
           <p className="text-sm text-muted-foreground">Change any color to create your Custom theme. Spacing stays when you switch themes.</p>
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          {NOTE_THEME_COLORS.map(color => (
-            <label key={color} className="flex flex-col items-start gap-1.5 text-xs text-muted-foreground">
-              {COLOR_LABELS[color]}
-              <input type="color" value={resolved[color] ?? base[color]} onChange={event => setColor(color, event.target.value)}
-                className="h-9 w-full cursor-pointer appearance-none overflow-hidden rounded-md border-0 bg-transparent p-0 ring-1 ring-border [&::-moz-color-swatch]:rounded-md [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-md [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0" />
-            </label>
-          ))}
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-3 gap-2">
+            {NOTE_THEME_COLORS.map(color => (
+              <label key={color} className="flex flex-col items-start gap-1.5 text-xs text-muted-foreground">
+                {COLOR_LABELS[color]}
+                <input type="color" value={resolved[color] ?? base[color]} onChange={event => setColor(color, event.target.value)}
+                  className="h-9 w-full cursor-pointer appearance-none overflow-hidden rounded-md border-0 bg-transparent p-0 ring-1 ring-border [&::-moz-color-swatch]:rounded-md [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-md [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0" />
+              </label>
+            ))}
+          </div>
+          {contrast < 4.5 && (
+            <p role="status" className="text-xs text-destructive">
+              Text and background are hard to tell apart ({contrast.toFixed(1)}:1). Aim for at least 4.5:1.
+            </p>
+          )}
         </div>
         <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
           Font
