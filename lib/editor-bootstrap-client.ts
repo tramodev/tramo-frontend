@@ -11,6 +11,7 @@ interface EditorBootstrapDTO {
   title: string;
   description: string | null;
   graphColors: string | null;
+  noteTheme: string | null;
   visibility: ProjectVisibility;
   tags: string[];
   trails: { id: number; title: string; description: string | null; version: number; forkedFromId: number | null; itemIds: number[] }[];
@@ -43,6 +44,7 @@ export async function getEditorBootstrap(id: string, noteId?: string | null, tra
     selectedTrailId: dto.selectedTrailId == null ? undefined : String(dto.selectedTrailId),
     contents: dto.contents,
     profile: { username: dto.username, imageUrl: dto.imageUrl },
+    noteTheme: dto.noteTheme,
     role: dto.role ?? 'OWNER',
   };
 }

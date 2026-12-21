@@ -19,7 +19,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, Moon, Settings, Sun, SunMoon } from 'lucide-react';
+import { LogOut, Moon, Palette, Settings, Sun, SunMoon } from 'lucide-react';
 import { handleLogout } from '@/app/actions';
 import { clearLocalDrafts, listDrafts } from '@/lib/editor-draft';
 import { hasPendingItemTitles } from '@/lib/item-title-saves';
@@ -116,6 +116,13 @@ export function AvatarMenu({
                 Dark theme
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/settings?tab=editor">
+                <Palette />
+                Editor theme
+              </Link>
+            </DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSeparator />

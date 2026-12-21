@@ -15,9 +15,10 @@ test('the map hides the write view without unmounting it and keeps an empty proj
   }).outputText, {
     exports,
     require: name => ({
-      react: { useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}], useSyncExternalStore: () => false, useRef: value => ({ current: value }), useMemo: fn => fn(), useEffect() {} },
+      react: { useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}], useSyncExternalStore: () => false, useRef: value => ({ current: value }), useMemo: fn => fn(), useEffect() {}, useLayoutEffect() {} },
       'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
       'next/navigation': { useParams: () => ({ projectId: 'audit' }), useRouter: () => ({}) },
+      'next-themes': { useTheme: () => ({}) },
       '@/lib/notification-stream': { subscribeNotificationCount: () => () => {} },
       '@/app/editor/editor-utils': { countProjectTextStats: () => ({ words: 0, characters: 0 }) },
       '@/app/editor/[projectId]/hooks/useProjectEditorState': { useProjectEditorState: () => project },

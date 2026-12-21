@@ -27,6 +27,7 @@ import {
 } from '@/lib/projects-store';
 import { resolveItemTrail } from '../../trail-navigation';
 import { getEditorBootstrap } from '@/lib/editor-bootstrap-client';
+import { cacheNoteTheme, readCachedNoteTheme } from '@/app/editor/note-theme';
 import type { ProjectRole } from '@/lib/projects-store';
 import { acceptLoadedContents, getItemContent, getTrailContents, resetItemContents } from '@/lib/item-content-client';
 import type { ExtractionResult } from '@/lib/extract-selection-client';
@@ -95,6 +96,7 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
   const [visibility, setVisibility] = useState<ProjectVisibility>('private');
   const [description, setDescription] = useState('');
   const [graphColors, setGraphColors] = useState<string | null>(null);
+  const [noteTheme, setNoteTheme] = useState<string | null>(readCachedNoteTheme);
   const [tags, setTags] = useState('');
 
   const [remote, setRemoteState] = useState<Structure>(EMPTY_STRUCTURE);
@@ -291,6 +293,8 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
       setVisibility(project.visibility);
       setDescription(project.description);
       setGraphColors(project.graphColors);
+      setNoteTheme(result.noteTheme);
+      cacheNoteTheme(result.noteTheme);
       setTags(project.tags);
       setRemote(result.structure);
       setOps(Object.entries(pendingTitles).map(([id, title]) => ({ key: `title:${id}`, apply: renameItem(id, title) })));
@@ -666,6 +670,7 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
     activeTrail,
     activeTrailId,
     graphColors,
+    noteTheme,
     view,
     setView,
     contentLoadError,

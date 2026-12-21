@@ -47,10 +47,43 @@
   width: 100%;
   max-width: var(--editor-content-max-width);
   margin: 0 auto;
+  font-family: var(--note-font, inherit);
   position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
+}
+
+.note-theme,
+:root.note-theme {
+  --muted: color-mix(in srgb, var(--foreground) 6%, var(--background));
+  --muted-foreground: color-mix(in srgb, var(--foreground) 62%, var(--background));
+  --border: color-mix(in srgb, var(--foreground) 14%, var(--background));
+  --input: var(--border);
+  --surface-container-high: color-mix(in srgb, var(--foreground) 7%, var(--background));
+  --surface-container-highest: color-mix(in srgb, var(--foreground) 10%, var(--background));
+  --secondary: color-mix(in srgb, var(--foreground) 11%, var(--background));
+  --secondary-foreground: var(--foreground);
+  --tertiary: var(--secondary);
+  --tertiary-foreground: var(--foreground);
+  --accent: color-mix(in srgb, var(--foreground) 15%, var(--background));
+  --accent-foreground: var(--foreground);
+  --card: var(--surface-container-high);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-container-high);
+  --popover-foreground: var(--foreground);
+  --primary-foreground: var(--background);
+  --ring: var(--primary);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--background);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--primary);
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 .editor-content-column .trail-divider {
@@ -106,8 +139,8 @@
 
 .editor-input {
   resize: none;
-  font-size: 0.9375rem;
-  line-height: 1.6;
+  font-size: var(--note-font-size, 0.9375rem);
+  line-height: var(--note-line-height, 1.6);
   position: relative;
   flex: 1;
   padding: 36px 0 24px;
@@ -227,7 +260,7 @@
 }
 
 .editor-link {
-  color: var(--ed-blue);
+  color: var(--note-link, var(--ed-blue));
   text-decoration: none;
   cursor: pointer;
 }
@@ -238,7 +271,7 @@
 
 a[rel^="tramo-idea:"],
 a[rel^="mypath-idea:"] {
-  color: var(--ed-blue);
+  color: var(--note-link, var(--ed-blue));
   text-decoration: underline;
   font-weight: 500;
 }

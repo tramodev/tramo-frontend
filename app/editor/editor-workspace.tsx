@@ -1,8 +1,9 @@
 "use client"
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter, useSelectedLayoutSegments } from 'next/navigation';
 import type { UserProfile } from '@/lib/profile';
 import { FolderPlus, Loader2, Type } from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { ProjectShell } from '@/components/editor/project-shell';
 import { SidebarCustom } from '@/components/editor/sidebar-custom';
 import { Sidebar, SidebarContent, SidebarProvider } from '@/components/ui/sidebar';
@@ -14,6 +15,7 @@ import { PresenceAvatars } from '@/app/editor/[projectId]/components/PresenceAva
 import { peersByItem, premountedItems, type Peer } from '@/app/editor/presence';
 import { EditorTitleSlot, EditorActions } from '@/app/editor/[projectId]/components/EditorHeader';
 import { WriteView } from '@/app/editor/[projectId]/components/WriteView';
+import { noteThemeProps } from '@/app/editor/note-theme';
 import { startExistingProject } from '@/lib/projects-store';
 import { TaskHint } from '@/components/editor/task-hint';
 import { GraphView } from '@/components/editor/graph-view';
@@ -61,6 +63,38 @@ export function ProjectEditor({ routeProjectId, user }: { routeProjectId: string
     try { localStorage.setItem(CONNECTIONS_OPEN_STORAGE_KEY, String(connectionsPanelOpen)); } catch {}
   }, [connectionsPanelOpen]);
   const project = useProjectEditorState(routeProjectId, connectionsPanelOpen, user);
+  const { resolvedTheme } = useTheme();
+  const appTheme = useRef(resolvedTheme);
+  useEffect(() => { appTheme.current = resolvedTheme; }, [resolvedTheme]);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const { className, style: { colorScheme, ...variables } } = noteThemeProps(project.noteTheme);
+    const entries = Object.entries(variables);
+    for (const [name, value] of entries) root.style.setProperty(name, String(value));
+    if (className) root.classList.add(className);
+    const previous = colorScheme ? { dark: root.classList.contains('dark'), light: root.classList.contains('light'), colorScheme: root.style.colorScheme } : null;
+    const enforce = () => {
+      if (!colorScheme) return;
+      if (root.classList.contains('dark') !== (colorScheme === 'dark')) root.classList.toggle('dark', colorScheme === 'dark');
+      if (root.classList.contains('light') !== (colorScheme === 'light')) root.classList.toggle('light', colorScheme === 'light');
+      if (root.style.colorScheme !== colorScheme) root.style.colorScheme = colorScheme;
+    };
+    const observer = colorScheme ? new MutationObserver(enforce) : null;
+    if (observer) {
+      enforce();
+      observer.observe(root, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+    return () => {
+      observer?.disconnect();
+      for (const [name] of entries) root.style.removeProperty(name);
+      if (className) root.classList.remove(className);
+      if (previous) {
+        root.classList.toggle('dark', appTheme.current ? appTheme.current === 'dark' : previous.dark);
+        root.classList.toggle('light', appTheme.current ? appTheme.current === 'light' : previous.light);
+        root.style.colorScheme = appTheme.current ?? previous.colorScheme;
+      }
+    };
+  }, [project.noteTheme]);
   const hasPendingEmbedDraft = useSyncExternalStore(subscribeEmbedDrafts, hasPendingEmbedDrafts, () => false);
   const projectId = project.projectId;
   const { refreshProject } = project;
@@ -263,6 +297,7 @@ export function ProjectEditor({ routeProjectId, user }: { routeProjectId: string
                 onRetryMapPreviews={project.retryMapPreviews}
                 trails={project.trails}
                 graphColors={project.graphColors}
+                noteTheme={project.noteTheme}
                 activeTrailId={project.activeTrailId}
                 trail={project.activeTrail}
                 reorderNotice={project.activeTrailId ? project.reorderNotices[project.activeTrailId] : undefined}

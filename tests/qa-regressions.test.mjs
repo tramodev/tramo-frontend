@@ -26,7 +26,7 @@ function load(path, modules = {}, extra = '', globals = {}) {
           return [states[i], value => { states[i] = typeof value === 'function' ? value(states[i]) : value; }];
         },
         useRef: initial => refs[ref++] ?? (refs[ref - 1] = { current: initial }),
-        useMemo: calculate => calculate(), useCallback: callback => callback, useTransition: () => [false, run => run()],
+        useMemo: calculate => calculate(), useCallback: callback => callback, useTransition: () => [false, run => run()], useLayoutEffect() {},
         useEffect: (callback, deps) => {
           const i = effect++;
           if (!dependencies[i] || deps.some((dep, j) => dep !== dependencies[i][j])) effects.push(callback);
@@ -341,6 +341,8 @@ test('Escape closes compact formatting and restores its trigger without closing 
     'next/navigation': { useRouter: () => ({}) },
     '@/lib/notification-stream': { subscribeNotificationCount: () => () => {} },
     '@/app/editor/editor-utils': { countProjectTextStats: () => null },
+    '@/app/editor/note-theme': { noteThemeProps: () => ({ className: '', style: {} }) },
+    'next-themes': { useTheme: () => ({}) },
     '@/app/editor/embed-draft-status': { subscribeEmbedDrafts: () => () => {}, hasPendingEmbedDrafts: () => false },
     '@/app/editor/[projectId]/hooks/useCollabSocket': { useCollabSocket: () => null }, '@/app/editor/[projectId]/hooks/useProjectPresence': { useProjectPresence: () => [] }, '@/app/editor/presence': { peersByItem: () => new Map(), premountedItems: () => new Set() },
     '@/app/editor/[projectId]/hooks/useProjectEditorState': { useProjectEditorState: () => ({
@@ -454,6 +456,8 @@ test('the lost access dialog mentions the trash', () => {
     'next/navigation': { useRouter: () => ({}) },
     '@/components/ui/alert-dialog': { AlertDialog: 'AlertDialog', AlertDialogDescription: 'AlertDialogDescription' },
     '@/app/editor/editor-utils': { countProjectTextStats: () => null },
+    '@/app/editor/note-theme': { noteThemeProps: () => ({ className: '', style: {} }) },
+    'next-themes': { useTheme: () => ({}) },
     '@/app/editor/embed-draft-status': { subscribeEmbedDrafts: () => () => {}, hasPendingEmbedDrafts: () => false },
     '@/app/editor/[projectId]/hooks/useCollabSocket': { useCollabSocket: () => null }, '@/app/editor/[projectId]/hooks/useProjectPresence': { useProjectPresence: () => [] }, '@/app/editor/presence': { peersByItem: () => new Map(), premountedItems: () => new Set() },
     '@/app/editor/[projectId]/hooks/useProjectEditorState': { useProjectEditorState: () => ({

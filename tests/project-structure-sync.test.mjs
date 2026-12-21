@@ -49,6 +49,7 @@ async function setup() {
         useEffect: fn => { if (initial) effects.push(fn); },
       },
       'next/navigation': { useRouter: () => ({ replace() {} }) },
+      '@/app/editor/note-theme': { readCachedNoteTheme: () => null, cacheNoteTheme() {} },
       '@/lib/editor-bootstrap-client': {
         getEditorBootstrap: async () => {
           bootstraps++;

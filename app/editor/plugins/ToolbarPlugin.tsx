@@ -159,15 +159,6 @@ const LIST_COMMANDS: Partial<Record<BlockOption, LexicalCommand<void>>> = {
   check: INSERT_CHECK_LIST_COMMAND,
 };
 
-const FONT_FAMILY_OPTIONS: Array<[string, string]> = [
-  ['Arial', 'Arial'],
-  ['Courier New', 'Courier New'],
-  ['Georgia', 'Georgia'],
-  ['Times New Roman', 'Times New Roman'],
-  ['Trebuchet MS', 'Trebuchet MS'],
-  ['Verdana', 'Verdana'],
-];
-
 const TEXT_FORMATS = [
   { format: 'bold', label: 'Format Bold', tooltip: 'Bold (⌘B / Ctrl+B)', Icon: Bold },
   { format: 'italic', label: 'Format Italics', tooltip: 'Italic (⌘I / Ctrl+I)', Icon: Italic },
@@ -368,7 +359,6 @@ export default function ToolbarPlugin({
   const [isLink, setIsLink] = useState(false);
 
   const [formats, setFormats] = useState<Set<string>>(new Set());
-  const [fontFamily, setFontFamily] = useState('Arial');
   const [fontSize, setFontSize] = useState('15');
   const [textColor, setTextColor] = useState('');
   const colorSelection = useRef<RangeSelection | null>(null);
@@ -422,7 +412,6 @@ export default function ToolbarPlugin({
       }
 
       setTextColor($getSelectionStyleValueForProperty(selection, 'color', ''));
-      setFontFamily($getSelectionStyleValueForProperty(selection, 'font-family', 'Arial'));
       const root = editor.getRootElement();
       setFontSize(
         $getSelectionStyleValueForProperty(selection, 'font-size', root ? getComputedStyle(root).fontSize : '15px').replace('px', ''),
@@ -432,6 +421,9 @@ export default function ToolbarPlugin({
       setBlockType($isElementNode(block) ? block.getType() : 'paragraph');
       const format = (block as { getFormatType?: () => string } | null)?.getFormatType?.();
       setElementFormat(format === 'center' || format === 'right' || format === 'justify' ? format : 'left');
+    } else if (!selection) {
+      const root = editor.getRootElement();
+      if (root) setFontSize(getComputedStyle(root).fontSize.replace('px', ''));
     }
   }, [editor]);
 
@@ -445,14 +437,6 @@ export default function ToolbarPlugin({
       }, { tag: SKIP_DOM_SELECTION_TAG });
     },
     [editor],
-  );
-
-  const onFontFamilySelect = useCallback(
-    (value: string) => {
-      setFontFamily(value);
-      applyStyleText({ 'font-family': value });
-    },
-    [applyStyleText],
   );
 
   const onFontSizeCommit = useCallback(
@@ -702,20 +686,6 @@ export default function ToolbarPlugin({
 
       <Divider />
       <div className="toolbar-font-controls">
-      <DropdownMenu>
-        <ToolbarMenuButton label="Font Family" tooltip="Font Family" disabled={inTitle} className="toolbar-item align-dropdown-trigger text-dropdown-trigger spaced">
-          <span className="min-w-0 flex-1 truncate text-left" style={{ fontFamily }}>{fontFamily}</span>
-          <ChevronDown size="0.75rem" />
-        </ToolbarMenuButton>
-        <DropdownMenuContent align="start">
-          {FONT_FAMILY_OPTIONS.map(([value, label]) => (
-            <DropdownMenuItem key={value} onSelect={() => onFontFamilySelect(value)} style={{ fontFamily: value }}>
-              {label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {!compact && <Divider />}
       <div className="font-size-control">
         <ToolbarButton
           label="Decrease font size"
