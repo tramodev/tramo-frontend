@@ -55,7 +55,7 @@ export function ConnectionsPanel({ item, items, trails, mapPreviews, onRetryMapP
         </div>;
       })}
     </section>
-    <div className="flex h-40 shrink-0 flex-col border-t border-border pt-2"><button type="button" data-map-trigger onClick={onOpenGraph} className="mb-1 cursor-pointer self-start text-sm text-primary">Open map</button><div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-border"><MapPreview trails={trails} items={items} graphColors={graphColors} activeTrailId={activeTrailId} selectedItemId={item.id} onSelectItem={onSelectItem} /></div></div>
+    <div className="flex h-40 shrink-0 flex-col border-t border-border pt-2"><button type="button" data-map-trigger onClick={onOpenGraph} className="mb-1 cursor-pointer self-start text-sm text-primary">Open map</button><div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-border"><MapPreview trails={trails} items={items} references={references} graphColors={graphColors} activeTrailId={activeTrailId} selectedItemId={item.id} onSelectItem={onSelectItem} /></div></div>
     {utilities}
     </div>
   </aside>;
