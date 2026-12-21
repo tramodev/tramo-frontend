@@ -421,6 +421,9 @@ export default function ToolbarPlugin({
       setBlockType($isElementNode(block) ? block.getType() : 'paragraph');
       const format = (block as { getFormatType?: () => string } | null)?.getFormatType?.();
       setElementFormat(format === 'center' || format === 'right' || format === 'justify' ? format : 'left');
+    } else if (!selection) {
+      const root = editor.getRootElement();
+      if (root) setFontSize(getComputedStyle(root).fontSize.replace('px', ''));
     }
   }, [editor]);
 
