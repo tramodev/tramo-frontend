@@ -94,6 +94,7 @@ export function noteThemeProps(input: string | NoteTheme | null | undefined): { 
     const hex = resolved[color];
     if (hex) style[COLOR_VARIABLES[color]] = hex;
   }
+  if (resolved.accent) style['--note-link'] = resolved.accent;
   if (resolved.font) style['--note-font'] = FONT_FAMILIES[resolved.font];
   if (theme.size) style['--note-font-size'] = `${theme.size / 16}rem`;
   if (theme.lineHeight) style['--note-line-height'] = String(theme.lineHeight);

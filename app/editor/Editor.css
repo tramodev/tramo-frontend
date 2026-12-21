@@ -260,7 +260,7 @@
 }
 
 .editor-link {
-  color: var(--ed-blue);
+  color: var(--note-link, var(--ed-blue));
   text-decoration: none;
   cursor: pointer;
 }
@@ -271,7 +271,7 @@
 
 a[rel^="tramo-idea:"],
 a[rel^="mypath-idea:"] {
-  color: var(--ed-blue);
+  color: var(--note-link, var(--ed-blue));
   text-decoration: underline;
   font-weight: 500;
 }

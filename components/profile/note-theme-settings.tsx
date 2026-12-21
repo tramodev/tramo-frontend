@@ -62,7 +62,7 @@ function NotePreview({ theme }: { theme: NoteTheme }) {
           <p className="mb-2 text-[1.5em] font-semibold leading-tight">As we may think</p>
           <p className="pr-7">
             Consider a future device in which an individual stores all their books, records and communications, and which is
-            mechanized so that it may be consulted with <span className="text-primary underline">exceeding speed</span> and flexibility.
+            mechanized so that it may be consulted with <span className="editor-link underline">exceeding speed</span> and flexibility.
           </p>
         </div>
       </div>

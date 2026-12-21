@@ -46,6 +46,7 @@ test('maps a preset with overrides to scoped CSS variables', () => {
       '--background': '#fbf8f1',
       '--foreground': '#2b2722',
       '--primary': '#ff0000',
+      '--note-link': '#ff0000',
       '--note-font': 'ui-serif, Georgia, Cambria, "Times New Roman", serif',
       '--note-font-size': '1rem',
       '--editor-content-max-width': 'calc(60ch + 28px)',
@@ -79,6 +80,6 @@ test('keeps a sanitized custom palette next to the active preset', () => {
 test('a single custom color leaves the rest to the app palette', () => {
   expect(plain(noteThemeProps('{"accent":"#abcdef"}'))).toEqual({
     className: 'note-theme',
-    style: { '--primary': '#abcdef' },
+    style: { '--primary': '#abcdef', '--note-link': '#abcdef' },
   });
 });
