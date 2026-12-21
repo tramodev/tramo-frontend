@@ -11,7 +11,7 @@ import { assertProjectText, PROJECT_TEXT_MAX_LENGTH } from "@/lib/project-valida
 
 export type ProjectVisibility = "private" | "published";
 export type ProjectRole = "OWNER" | "EDITOR" | "VIEWER";
-export type MapPreviews = Record<string, { text: string; linkedItemIds: string[] }>;
+export type MapPreviews = Record<string, { text?: string; linkedItemIds: string[] }>;
 
 export interface Project {
   id: string;
@@ -209,8 +209,8 @@ export async function getProject(id: string): Promise<Project | null> {
   return { ...toProjectSummary(projectDto), trails, items };
 }
 
-export async function getMapPreviews(id: string): Promise<MapPreviews> {
-  return apiJson<MapPreviews>(`/api/project/${id}/map-preview`);
+export async function getMapPreviews(id: string, withText = true): Promise<MapPreviews> {
+  return apiJson<MapPreviews>(`/api/project/${id}/map-preview${withText ? '' : '?text=false'}`);
 }
 
 export async function startExampleProject(): Promise<{ projectId: string; trailId: number | null; itemId: number }> {

@@ -160,8 +160,7 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
     delete next[trailId];
     return next;
   });
-  const [previewResult, setPreviewResult] = useState<{ projectId: string; data: MapPreviews | null } | null>(null);
-  const mapPreviews = previewResult?.projectId === projectId ? previewResult.data : undefined;
+  const [previewResult, setPreviewResult] = useState<{ projectId: string; withText: boolean; data: MapPreviews | null } | null>(null);
   const [navigation, setNavigation] = useState<{
     itemId?: string;
     trailId?: string;
@@ -199,6 +198,8 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
     setCollabHandoff(null);
   }, [draft, collabHandoff]);
   const [view, setView] = useState<'write' | 'graph'>('write');
+  const previewsWithText = view === 'graph';
+  const mapPreviews = previewResult?.projectId === projectId && (previewResult.withText || !previewsWithText) ? previewResult.data : undefined;
   const [profile, setProfile] = useState<{ username: string; imageUrl: string | null } | null>(null);
   const [role, setRole] = useState<ProjectRole>('OWNER');
   const [accessLost, setAccessLost] = useState(false);
@@ -320,13 +321,13 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
   useEffect(() => {
     if (isDraft || !loaded || (!connectionsPanelOpen && view !== 'graph') || mapPreviews !== undefined) return;
     let cancelled = false;
-    getMapPreviews(projectId).then((data) => {
-      if (!cancelled) setPreviewResult({ projectId, data });
+    getMapPreviews(projectId, previewsWithText).then((data) => {
+      if (!cancelled) setPreviewResult({ projectId, withText: previewsWithText, data });
     }).catch(() => {
-      if (!cancelled) setPreviewResult({ projectId, data: null });
+      if (!cancelled) setPreviewResult({ projectId, withText: previewsWithText, data: null });
     });
     return () => { cancelled = true; };
-  }, [projectId, loaded, connectionsPanelOpen, view, mapPreviews, isDraft]);
+  }, [projectId, loaded, connectionsPanelOpen, view, mapPreviews, isDraft, previewsWithText]);
 
   useEffect(() => {
     if (!loaded || isDraft) return;
@@ -635,8 +636,9 @@ export function useProjectEditorState(routeProjectId: string, connectionsPanelOp
 
   const retryMapPreviews = useCallback(() => {
     setPreviewResult(null);
-    void getMapPreviews(projectId).then((data) => setPreviewResult({ projectId, data })).catch(() => setPreviewResult({ projectId, data: null }));
-  }, [projectId]);
+    void getMapPreviews(projectId, previewsWithText).then((data) => setPreviewResult({ projectId, withText: previewsWithText, data }))
+      .catch(() => setPreviewResult({ projectId, withText: previewsWithText, data: null }));
+  }, [projectId, previewsWithText]);
 
   return {
     projectId,

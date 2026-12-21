@@ -100,24 +100,36 @@ test('an unmounted projects page ignores late request results', async () => {
   expect(s.render().some(node => node.props.role === 'alert')).toBe(false);
 });
 
-test('landing mockup uses an accessible static image without importing the graph runtime', () => {
+test('landing mockup draws the map preview without importing the graph runtime', () => {
   const source = readFileSync('components/landing/browser-mockup.tsx', 'utf8');
   expect(source).not.toContain('KnowledgeGraph');
   const mockup = load('components/landing/browser-mockup.tsx', name => ({
     'react/jsx-runtime': { jsx, jsxs: jsx },
-    'next/image': { default: 'Image' },
+    '@/components/editor/map-preview': { MapPreview: 'MapPreview' },
   })[name] ?? {});
-  const images = flatten(mockup.BrowserMockup()).filter(node => node.type === 'Image');
-  expect(images.map(image => image.props.src)).toEqual(['/landing-map-light.webp', '/landing-map-dark.webp']);
-  expect(images[0].props.className).toContain('dark:hidden');
-  expect(images[1].props.className).toContain('dark:block');
-  expect(images.every(image => image.props.alt)).toBe(true);
+  const [preview] = flatten(mockup.BrowserMockup()).filter(node => node.type === 'MapPreview');
+  expect(preview.props.trails.map(trail => trail.id)).toEqual(['bushs-vision', 'thinking-in-trails']);
+  expect(preview.props.references).toEqual({ memex: ['as-we-may-think', 'associative-trails'] });
+  expect(preview.props.selectedItemId).toBe('memex');
 });
 
-test.each(['components/editor/graph-view.tsx', 'components/editor/connections-panel.tsx'])('%s loads the graph runtime on demand', path => {
-  const source = readFileSync(path, 'utf8');
+test('the graph view loads the graph runtime on demand', () => {
+  const source = readFileSync('components/editor/graph-view.tsx', 'utf8');
   expect(source).toContain("dynamic(() => import('@/components/editor/knowledge-graph')");
   expect(source).not.toMatch(/import\s+\{\s*KnowledgeGraph\s*\}\s+from/);
+});
+
+test('the graph never scopes the app dark palette over the note theme', () => {
+  const source = readFileSync('components/editor/knowledge-graph.tsx', 'utf8');
+  expect(source).toContain('colorMode="light"');
+  expect(source).not.toContain('resolvedTheme');
+  expect(readFileSync('app/globals.css', 'utf8')).toMatch(/\.knowledge-graph \.react-flow \{[^}]*--xy-controls-button-background-color: var\(--popover\)/);
+});
+
+test('the connections panel draws its map without the graph runtime', () => {
+  const source = readFileSync('components/editor/connections-panel.tsx', 'utf8');
+  expect(source).not.toContain('knowledge-graph');
+  expect(readFileSync('components/editor/map-preview.tsx', 'utf8')).not.toContain('@xyflow');
 });
 
 test('bootstrap GET preserves preferred note, trail, contents and profile', async () => {
