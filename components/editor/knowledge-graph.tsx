@@ -311,7 +311,7 @@ export function KnowledgeGraph({ trails, items, mapPreviews, activeTrailId, sele
         if (node.type === "card") {
           setMenu({ kind: "item", sourceId: node.data.itemId, x, y })
         } else if (node.type === "lane") setMenu({ kind: "trail", trailId: node.id.slice(5), x, y })
-      }} onPaneClick={() => { setMenu(null); setSelectedCardId(null); setSelectedConnection(undefined) }} panOnDrag={!preview} zoomOnScroll={!preview} zoomOnPinch={!preview} zoomOnDoubleClick={false} elementsSelectable={!preview} nodesFocusable={!preview} edgesFocusable={false} proOptions={preview ? { hideAttribution: true } : undefined}>
+      }} onPaneClick={() => { setMenu(null); setSelectedCardId(null); setSelectedConnection(undefined) }} panOnDrag={!preview} zoomOnScroll={!preview} zoomOnPinch={!preview} zoomOnDoubleClick={false} elementsSelectable={!preview} nodesFocusable={!preview} edgesFocusable={false} proOptions={{ hideAttribution: true }}>
         {!preview && <Background color="var(--border)" gap={22} size={1} />}
         {!preview && <Controls position="bottom-right" showInteractive={false} />}
       </ReactFlow>

@@ -34,6 +34,10 @@ export default function AboutPage() {
           <p className="mb-4 text-base leading-7 text-muted-foreground">Hosting, storage and ongoing development take resources. Supporters help keep Tramo running, maintain what’s already here and make room for new ideas and improvements.</p>
           <p className="text-base leading-7 text-muted-foreground">Supporting is optional. It’s a way to sustain and expand a tool you value, not a requirement to use it. If you can’t contribute financially, using Tramo, sharing feedback or telling someone about it helps, too.</p>
         </section>
+        <section aria-labelledby="credits-heading">
+          <h2 id="credits-heading" className="mb-3 font-display text-2xl font-medium">Built on open source.</h2>
+          <p className="text-base leading-7 text-muted-foreground">Tramo stands on the work of many open-source projects. The project map is drawn with <a href="https://reactflow.dev" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">React Flow<span className="sr-only"> (opens in a new tab)</span></a> by <a href="https://xyflow.com" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">xyflow<span className="sr-only"> (opens in a new tab)</span></a>. Thank you to everyone who builds and maintains them.</p>
+        </section>
       </div>
       <div className="mt-10 flex flex-wrap gap-3">
         <Button asChild size="lg"><a href="https://www.patreon.com/tramodev" target="_blank" rel="noopener noreferrer">Support Tramo<span className="sr-only"> (opens in a new tab)</span></a></Button>
