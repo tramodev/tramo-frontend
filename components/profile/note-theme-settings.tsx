@@ -212,7 +212,7 @@ export function NoteThemeSettings({ initialTheme }: { initialTheme: string | nul
           )
         })}
         <div>
-          <Button variant="outline" onClick={() => update({})}>Reset to default</Button>
+          <Button variant="outline" onClick={() => update({ custom })}>Reset to default</Button>
         </div>
       </section>
     </>
