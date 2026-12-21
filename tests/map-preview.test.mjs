@@ -68,6 +68,8 @@ test('dragging pans the map like a plane and does not open the note under the po
   const target = { scrollLeft: 0, scrollTop: 0, setPointerCapture() {} };
   expect(plane.props.className).toContain('cursor-grab');
   expect(plane.props.className).toContain('[scrollbar-width:none]');
+  expect(plane.props.style.maskImage).toMatch(/^linear-gradient\(to right, transparent.*linear-gradient\(var\(--foreground\), var\(--foreground\)\)$/);
+  expect(render({}).nodes[0].props.style.maskImage).toBeUndefined();
   plane.props.onPointerDown({ pointerType: 'mouse', button: 0, clientX: 100, clientY: 50, currentTarget: target });
   plane.props.onPointerMove({ clientX: 98, clientY: 50, currentTarget: target, pointerId: 1 });
   expect(target.scrollLeft).toBe(0);
