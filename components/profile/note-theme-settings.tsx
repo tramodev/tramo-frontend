@@ -89,7 +89,7 @@ export function NoteThemeSettings({ initialTheme }: { initialTheme: string | nul
   const inFlight = useRef(0)
   const theme = parseNoteTheme(value)
   const resolved = resolveNoteTheme(theme)
-  const kept = { size: theme.size, lineHeight: theme.lineHeight, width: theme.width, font: theme.font }
+  const kept = { size: theme.size, lineHeight: theme.lineHeight, width: theme.width }
   const isCustom = NOTE_THEME_COLORS.some(color => theme[color])
   const base = useMounted() ? appPalette() : DEFAULT_NOTE_PALETTE
   const [custom, setCustom] = useState<NoteTheme | null>(() => isCustom ? colorsOf(theme) : null)
@@ -171,7 +171,7 @@ export function NoteThemeSettings({ initialTheme }: { initialTheme: string | nul
       <section className="flex flex-col gap-6">
         <div>
           <h3 className="mb-1 text-sm font-medium">Make it your own</h3>
-          <p className="text-sm text-muted-foreground">Change any color to create your Custom theme. Font and spacing stay when you switch themes.</p>
+          <p className="text-sm text-muted-foreground">Change any color to create your Custom theme. Spacing stays when you switch themes.</p>
         </div>
         <div className="grid grid-cols-3 gap-2">
           {NOTE_THEME_COLORS.map(color => (
