@@ -67,6 +67,14 @@ export function resolveNoteTheme(theme: NoteTheme): Partial<Palette> & { font?: 
   };
 }
 
+function isDark(hex: string): boolean {
+  const [r, g, b] = [1, 3, 5].map(index => {
+    const channel = Number.parseInt(hex.slice(index, index + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.179;
+}
+
 export function noteThemeProps(input: string | NoteTheme | null | undefined): { className: string; style: CSSProperties } {
   const theme = typeof input === 'object' && input ? input : parseNoteTheme(input);
   const resolved = resolveNoteTheme(theme);
@@ -79,6 +87,7 @@ export function noteThemeProps(input: string | NoteTheme | null | undefined): { 
   if (theme.size) style['--note-font-size'] = `${theme.size / 16}rem`;
   if (theme.lineHeight) style['--note-line-height'] = String(theme.lineHeight);
   if (theme.width) style['--editor-content-max-width'] = `calc(${theme.width}ch + 28px)`;
+  if (resolved.background) style.colorScheme = isDark(resolved.background) ? 'dark' : 'light';
   return {
     className: NOTE_THEME_COLORS.some(color => resolved[color]) ? 'note-theme' : '',
     style: style as CSSProperties,

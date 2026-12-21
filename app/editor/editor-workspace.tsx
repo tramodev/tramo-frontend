@@ -64,13 +64,22 @@ export function ProjectEditor({ routeProjectId, user }: { routeProjectId: string
   const project = useProjectEditorState(routeProjectId, connectionsPanelOpen, user);
   useEffect(() => {
     const root = document.documentElement;
-    const { className, style } = noteThemeProps(project.noteTheme);
-    const entries = Object.entries(style);
+    const { className, style: { colorScheme, ...variables } } = noteThemeProps(project.noteTheme);
+    const entries = Object.entries(variables);
     for (const [name, value] of entries) root.style.setProperty(name, String(value));
     if (className) root.classList.add(className);
+    const previous = colorScheme ? { dark: root.classList.contains('dark'), colorScheme: root.style.colorScheme } : null;
+    if (colorScheme) {
+      root.classList.toggle('dark', colorScheme === 'dark');
+      root.style.colorScheme = colorScheme;
+    }
     return () => {
       for (const [name] of entries) root.style.removeProperty(name);
       if (className) root.classList.remove(className);
+      if (previous) {
+        root.classList.toggle('dark', previous.dark);
+        root.style.colorScheme = previous.colorScheme;
+      }
     };
   }, [project.noteTheme]);
   const hasPendingEmbedDraft = useSyncExternalStore(subscribeEmbedDrafts, hasPendingEmbedDrafts, () => false);

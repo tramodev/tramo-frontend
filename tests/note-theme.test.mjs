@@ -49,10 +49,20 @@ test('maps a preset with overrides to scoped CSS variables', () => {
       '--note-font': 'ui-serif, Georgia, Cambria, "Times New Roman", serif',
       '--note-font-size': '1rem',
       '--editor-content-max-width': 'calc(60ch + 28px)',
+      colorScheme: 'light',
     },
   });
 });
 
 test('typography without colors keeps the app palette', () => {
   expect(plain(noteThemeProps('{"lineHeight":1.8}'))).toEqual({ className: '', style: { '--note-line-height': '1.8' } });
+});
+
+test.each([
+  ['{"preset":"nord"}', 'dark'],
+  ['{"preset":"sepia"}', 'light'],
+  ['{"background":"#1a1a1a"}', 'dark'],
+  ['{"background":"#cccccc"}', 'light'],
+])('derives the color scheme from the background of %s', (input, scheme) => {
+  expect(noteThemeProps(input).style.colorScheme).toBe(scheme);
 });
