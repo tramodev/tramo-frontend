@@ -17,6 +17,7 @@ async function setup(extraTrails = []) {
   const states = [], refs = [], effects = [], opTimers = [];
   let stateIndex = 0, refIndex = 0, initial = true;
   let resolveSave, rejectSave, requests = 0, bootstraps = 0, previews = 0;
+  const previewRequests = [];
   let createResolve, createReject, looseCreateResolve, looseCreateReject;
   const contentResets = [];
   const renameRequests = [];
@@ -100,7 +101,7 @@ async function setup(extraTrails = []) {
         attachItemToTrail: (trailId, itemId) => new Promise((resolve, reject) => attaches.push({ trailId, itemId, resolve, reject })),
         detachItemFromTrail: (trailId, itemId) => new Promise((resolve, reject) => detaches.push({ trailId, itemId, resolve, reject })),
         renameTrail: (trailId, title) => new Promise((resolve, reject) => { renameRequests.push({ trailId, title, resolve: saved => resolve(saved ?? title), reject }); }),
-        getMapPreviews: async () => { previews++; return {}; },
+        getMapPreviews: async (...args) => { previews++; previewRequests.push(args); return {}; },
         reorderTrailItems: (trailId, itemIds) => { orders.push({ trailId, itemIds }); requests++; return new Promise((resolve, reject) => { resolveSave = resolve; rejectSave = reject; }); },
         createItem: () => new Promise((resolve, reject) => { createResolve = resolve; createReject = reject; }),
         createLooseItem: () => new Promise((resolve, reject) => { looseCreateResolve = resolve; looseCreateReject = reject; }),
@@ -127,7 +128,7 @@ async function setup(extraTrails = []) {
   }
   render();
   await settle();
-  return { runTitleTimers: async () => { const [id, timer] = [...titleTimers].sort((a, b) => a[1].due - b[1].due)[0]; titleNow = timer.due; titleTimers.delete(id); timer.fn(); await settle(); }, render, save: () => resolveSave(), fail: () => rejectSave(new Error('offline')), create: item => createResolve(item), createFail: () => createReject(new Error('offline')), createLoose: item => looseCreateResolve(item), createLooseFail: () => looseCreateReject(new Error('offline')), requests: () => requests, bootstraps: () => bootstraps, previews: () => previews, contentResets,
+  return { runTitleTimers: async () => { const [id, timer] = [...titleTimers].sort((a, b) => a[1].due - b[1].due)[0]; titleNow = timer.due; titleTimers.delete(id); timer.fn(); await settle(); }, render, save: () => resolveSave(), fail: () => rejectSave(new Error('offline')), create: item => createResolve(item), createFail: () => createReject(new Error('offline')), createLoose: item => looseCreateResolve(item), createLooseFail: () => looseCreateReject(new Error('offline')), requests: () => requests, bootstraps: () => bootstraps, previews: () => previews, previewRequests, contentResets,
     renameRequests,
     itemRenameRequests,
     attaches, detaches, orders, projectOrders,
@@ -364,6 +365,14 @@ test('startup uses one bootstrap request and defers map previews', async () => {
   expect(s.bootstraps()).toBe(1);
   expect(s.previews()).toBe(0);
   expect(s.contentResets).toEqual([['a', 'b', 'c']]);
+});
+
+test('map previews skip note text unless the full map is open', async () => {
+  const s = await setup();
+  s.render().retryMapPreviews();
+  s.render().setView('graph');
+  s.render().retryMapPreviews();
+  expect(s.previewRequests).toEqual([['project', false], ['project', true]]);
 });
 
 test('reorder preserves note content and rejects concurrent requests', async () => {
