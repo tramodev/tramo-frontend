@@ -100,9 +100,9 @@ export function NoteThemeSettings({ initialTheme }: { initialTheme: string | nul
     clearTimeout(current.timer)
     pending.current = null
     inFlight.current++
-    void setNoteThemePreference(current.next).then(result => {
+    void setNoteThemePreference(current.next).catch(() => ({ error: "failed" })).then(result => {
       if (result.error) {
-        setValue(saved.current)
+        if (!pending.current && inFlight.current === 1) setValue(saved.current)
         setSaveError(true)
         return
       }
