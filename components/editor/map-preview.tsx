@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react"
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
 import type { Item, Trail } from "@/app/editor/types"
 import { GRAPH_COLORS, parseGraphColors } from "@/app/editor/graph-colors"
 import { cn } from "@/lib/utils"
@@ -23,6 +23,9 @@ const LANE_INSET = 5
 const CARD_GAP = 6
 const MIN_LANE_WIDTH = 60
 const MIN_CARD_HEIGHT = 22
+
+const fade = (direction: "right" | "bottom", active: boolean) =>
+  active ? `linear-gradient(to ${direction}, transparent, var(--foreground) 16px, var(--foreground) calc(100% - 16px), transparent)` : "linear-gradient(var(--foreground), var(--foreground))"
 
 const laneX = (layout: Layout, column: number) => column * (layout.laneWidth + LANE_GAP)
 
@@ -95,6 +98,30 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
     element.scrollLeft = focusX - element.clientWidth / 2
     element.scrollTop = focusY - element.clientHeight / 2
   }, [focusKey, focusX, focusY])
+  const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null)
+  const dragged = useRef(false)
+  const overflowX = !!box && width > box.width
+  const overflowY = !!box && laneHeight > box.height
+  const pannable = overflowX || overflowY
+  const mask = `${fade("right", overflowX)}, ${fade("bottom", overflowY)}`
+  const startPan = (event: PointerEvent<HTMLDivElement>) => {
+    if (!pannable || event.pointerType === "touch" || event.button !== 0) return
+    drag.current = { x: event.clientX, y: event.clientY, left: event.currentTarget.scrollLeft, top: event.currentTarget.scrollTop, moved: false }
+  }
+  const pan = (event: PointerEvent<HTMLDivElement>) => {
+    const start = drag.current
+    if (!start) return
+    const dx = event.clientX - start.x, dy = event.clientY - start.y
+    if (!start.moved && Math.hypot(dx, dy) < 4) return
+    if (!start.moved) event.currentTarget.setPointerCapture(event.pointerId)
+    start.moved = true
+    event.currentTarget.scrollLeft = start.left - dx
+    event.currentTarget.scrollTop = start.top - dy
+  }
+  const endPan = () => {
+    dragged.current = !!drag.current?.moved
+    drag.current = null
+  }
   const open = (event: KeyboardEvent, itemId: string) => {
     if (event.key !== "Enter" && event.key !== " ") return
     event.preventDefault()
@@ -102,7 +129,10 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
   }
 
   return (
-    <div ref={measure} className={cn("flex h-full overflow-auto bg-popover p-1.5", !onSelectItem && "pointer-events-none select-none")} style={{ backgroundImage: "radial-gradient(var(--border) 1px, transparent 0)", backgroundSize: "10px 10px" }}>
+    <div ref={measure} onPointerDown={startPan} onPointerMove={pan} onPointerUp={endPan} onPointerCancel={endPan}
+      onClickCapture={event => { if (dragged.current) { event.stopPropagation(); dragged.current = false } }}
+      className={cn("flex h-full overflow-auto overscroll-contain bg-popover p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", pannable && "cursor-grab select-none active:cursor-grabbing", !onSelectItem && "pointer-events-none select-none")} style={{ backgroundImage: "radial-gradient(var(--border) 1px, transparent 0)", backgroundSize: "10px 10px",
+        ...pannable && { maskImage: mask, WebkitMaskImage: mask, maskComposite: "intersect", WebkitMaskComposite: "source-in" } }}>
       {box && <svg role="group" aria-label="Map preview" width={width} height={laneHeight} overflow="visible" className="mx-auto shrink-0">
         <defs>
           <marker id={arrow} viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse">

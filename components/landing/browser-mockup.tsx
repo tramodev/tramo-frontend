@@ -343,7 +343,7 @@ export const BrowserMockup: React.FC = () => {
           </div>
           <div className="flex h-36 shrink-0 flex-col border-t border-border pt-2">
             <span className="mb-1 text-xs text-primary">Open map</span>
-            <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-border">
+            <div className="min-h-0 flex-1 overflow-hidden">
               <MapPreview trails={GRAPH_TRAILS} items={GRAPH_ITEMS} references={GRAPH_REFERENCES} activeTrailId="bushs-vision" selectedItemId="memex" />
             </div>
           </div>

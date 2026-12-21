@@ -60,3 +60,28 @@ test('without a select handler the cards are not interactive', () => {
   expect(nodes[0].props.className).toContain('pointer-events-none');
   expect(nodes.some(node => node.props.className?.includes('hover:'))).toBe(false);
 });
+
+test('dragging pans the map like a plane and does not open the note under the pointer', () => {
+  const trails = ['t1', 't2', 't3', 't4', 't5'].map(id => ({ id, itemIds: ['a', 'b', 'c'] }));
+  const { nodes } = render({ trails });
+  const plane = nodes[0];
+  const target = { scrollLeft: 0, scrollTop: 0, setPointerCapture() {} };
+  expect(plane.props.className).toContain('cursor-grab');
+  expect(plane.props.className).toContain('[scrollbar-width:none]');
+  expect(plane.props.style.maskImage).toMatch(/^linear-gradient\(to right, transparent.*linear-gradient\(var\(--foreground\), var\(--foreground\)\)$/);
+  expect(render({}).nodes[0].props.style.maskImage).toBeUndefined();
+  plane.props.onPointerDown({ pointerType: 'mouse', button: 0, clientX: 100, clientY: 50, currentTarget: target });
+  plane.props.onPointerMove({ clientX: 98, clientY: 50, currentTarget: target, pointerId: 1 });
+  expect(target.scrollLeft).toBe(0);
+  plane.props.onPointerMove({ clientX: 60, clientY: 40, currentTarget: target, pointerId: 1 });
+  expect([target.scrollLeft, target.scrollTop]).toEqual([40, 10]);
+  plane.props.onPointerUp();
+  let stopped = false;
+  plane.props.onClickCapture({ stopPropagation: () => { stopped = true; } });
+  expect(stopped).toBe(true);
+  stopped = false;
+  plane.props.onPointerDown({ pointerType: 'mouse', button: 0, clientX: 100, clientY: 50, currentTarget: target });
+  plane.props.onPointerUp();
+  plane.props.onClickCapture({ stopPropagation: () => { stopped = true; } });
+  expect(stopped).toBe(false);
+});
