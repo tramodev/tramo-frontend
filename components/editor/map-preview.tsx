@@ -16,29 +16,27 @@ interface MapPreviewProps {
 }
 
 type Card = { key: string; itemId: string; column: number; row: number; x: number; y: number }
+type Layout = { laneWidth: number; cardWidth: number; cardHeight: number; laneHeight: number }
 
-const PAD = 6
-const LANE_WIDTH = 64
-const LANE_GAP = 18
-const LANE_INSET = 4
-const CARD_HEIGHT = 26
-const CARD_GAP = 10
-const CARD_WIDTH = LANE_WIDTH - LANE_INSET * 2
-const MIN_SCALE = 0.85
-const MAX_SCALE = 1.25
+const LANE_GAP = 10
+const LANE_INSET = 5
+const CARD_GAP = 6
+const MIN_LANE_WIDTH = 60
+const MIN_CARD_HEIGHT = 22
 
-const laneX = (column: number) => PAD + column * (LANE_WIDTH + LANE_GAP)
-const middle = (card: Card) => card.y + CARD_HEIGHT / 2
+const laneX = (layout: Layout, column: number) => column * (layout.laneWidth + LANE_GAP)
 
-function link(source: Card, target: Card) {
+function link(layout: Layout, source: Card, target: Card) {
+  const sourceY = source.y + layout.cardHeight / 2
+  const targetY = target.y + layout.cardHeight / 2
   if (source.column === target.column) {
-    const x = source.x + CARD_WIDTH
+    const x = source.x + layout.cardWidth
     const bend = x + LANE_INSET + LANE_GAP / 2
-    return `M ${x} ${middle(source)} C ${bend} ${middle(source)} ${bend} ${middle(target)} ${x} ${middle(target)}`
+    return `M ${x} ${sourceY} C ${bend} ${sourceY} ${bend} ${targetY} ${x} ${targetY}`
   }
-  const [from, to] = source.column < target.column ? [source.x + CARD_WIDTH, target.x] : [source.x, target.x + CARD_WIDTH]
+  const [from, to] = source.column < target.column ? [source.x + layout.cardWidth, target.x] : [source.x, target.x + layout.cardWidth]
   const bend = (from + to) / 2
-  return `M ${from} ${middle(source)} C ${bend} ${middle(source)} ${bend} ${middle(target)} ${to} ${middle(target)}`
+  return `M ${from} ${sourceY} C ${bend} ${sourceY} ${bend} ${targetY} ${to} ${targetY}`
 }
 
 export function MapPreview({ trails, items, references, graphColors, activeTrailId, selectedItemId, onSelectItem }: MapPreviewProps) {
@@ -62,9 +60,17 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
   if (loose.length) lanes.push({ trailId: "", ids: loose })
   const colorOf = (color: string | undefined) => GRAPH_COLORS.find(candidate => candidate === color)
 
+  const rows = Math.max(3, ...lanes.map(lane => lane.ids.length))
+  const boxWidth = box?.width ?? 0, boxHeight = box?.height ?? 0
+  const laneWidth = Math.max(MIN_LANE_WIDTH, (boxWidth - Math.max(0, lanes.length - 1) * LANE_GAP) / Math.max(1, lanes.length))
+  const cardHeight = Math.max(MIN_CARD_HEIGHT, (boxHeight - LANE_INSET * 2 - (rows - 1) * CARD_GAP) / rows)
+  const laneHeight = Math.max(boxHeight, LANE_INSET * 2 + rows * cardHeight + (rows - 1) * CARD_GAP)
+  const layout = { laneWidth, cardWidth: laneWidth - LANE_INSET * 2, cardHeight, laneHeight }
+  const width = lanes.length * laneWidth + Math.max(0, lanes.length - 1) * LANE_GAP
+
   const appearances = new Map<string, Card[]>()
   lanes.forEach((lane, column) => lane.ids.forEach((itemId, row) => {
-    const card = { key: `${lane.trailId || "loose"}:${itemId}`, itemId, column, row, x: laneX(column) + LANE_INSET, y: PAD + LANE_INSET + row * (CARD_HEIGHT + CARD_GAP) }
+    const card = { key: `${lane.trailId || "loose"}:${itemId}`, itemId, column, row, x: laneX(layout, column) + LANE_INSET, y: LANE_INSET + row * (cardHeight + CARD_GAP) }
     appearances.set(itemId, [...(appearances.get(itemId) ?? []), card])
   }))
   const shared = [...appearances.values()].flatMap(copies => copies.slice(1).map((copy, index) => [copies[index], copy] as const))
@@ -79,15 +85,10 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
     return [{ pair, ...closest }]
   }))
 
-  const rows = Math.max(1, ...lanes.map(lane => lane.ids.length))
-  const laneHeight = LANE_INSET * 2 + rows * CARD_HEIGHT + (rows - 1) * CARD_GAP
-  const width = PAD * 2 + Math.max(1, lanes.length) * LANE_WIDTH + Math.max(0, lanes.length - 1) * LANE_GAP
-  const height = PAD * 2 + laneHeight
-  const scale = box ? Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.min(box.width / width, box.height / height))) : 1
   const focus = [...appearances.values()].flat().find(card => card.itemId === selectedItemId && (!activeTrailId || lanes[card.column].trailId === activeTrailId))
   const focusKey = focus?.key
-  const focusX = focus ? (focus.x + CARD_WIDTH / 2) * scale : 0
-  const focusY = focus ? middle(focus) * scale : 0
+  const focusX = focus ? focus.x + layout.cardWidth / 2 : 0
+  const focusY = focus ? focus.y + cardHeight / 2 : 0
   useEffect(() => {
     const element = container.current
     if (!element || !focusKey) return
@@ -102,7 +103,7 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
 
   return (
     <div ref={measure} className="flex h-full overflow-auto bg-popover p-1.5" style={{ backgroundImage: "radial-gradient(var(--border) 1px, transparent 0)", backgroundSize: "10px 10px" }}>
-      <svg role="group" aria-label="Map preview" viewBox={`0 0 ${width} ${height}`} width={width * scale} height={height * scale} className="mx-auto shrink-0">
+      {box && <svg role="group" aria-label="Map preview" width={width} height={laneHeight} overflow="visible" className="mx-auto shrink-0">
         <defs>
           <marker id={arrow} viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
             <path d="M 0 0 L 6 3 L 0 6 z" className="fill-primary" />
@@ -110,11 +111,11 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
         </defs>
         {lanes.map((lane, column) => {
           const laneColor = colorOf(colors.trails[lane.trailId])
-          return <rect key={lane.trailId || "loose"} x={laneX(column)} y={PAD} width={LANE_WIDTH} height={laneHeight} rx={2} className="fill-muted/20 stroke-border" strokeWidth={0.75}
+          return <rect key={lane.trailId || "loose"} x={laneX(layout, column) + 0.5} y={0.5} width={laneWidth - 1} height={laneHeight - 1} rx={2} className="fill-muted/20 stroke-border" strokeWidth={1}
             style={laneColor ? { fill: `color-mix(in srgb, var(--ed-${laneColor}) 12%, var(--popover))` } : undefined} />
         })}
-        {shared.map(([source, target]) => <path key={`shared:${target.key}`} d={link(source, target)} fill="none" stroke="var(--ed-purple)" strokeWidth={1} strokeDasharray="1.5 3" strokeLinecap="round" opacity={0.75} />)}
-        {connections.map(({ pair, source, target }) => <path key={pair} d={link(source, target)} fill="none" className="stroke-primary" strokeWidth={1} opacity={0.7} markerEnd={`url(#${arrow})`} />)}
+        {shared.map(([source, target]) => <path key={`shared:${target.key}`} d={link(layout, source, target)} fill="none" stroke="var(--ed-purple)" strokeWidth={1} strokeDasharray="1.5 3" strokeLinecap="round" opacity={0.75} />)}
+        {connections.map(({ pair, source, target }) => <path key={pair} d={link(layout, source, target)} fill="none" className="stroke-primary" strokeWidth={1} opacity={0.7} markerEnd={`url(#${arrow})`} />)}
         {[...appearances.values()].flat().map(card => {
           const lane = lanes[card.column]
           const cardColor = colorOf(colors.items[card.itemId])
@@ -123,15 +124,15 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
           return (
             <g key={card.key} {...onSelectItem && { role: "button", tabIndex: 0, "aria-label": `Open note: ${items[card.itemId].title || "Untitled note"}`, "aria-current": selected || undefined,
               onClick: () => onSelectItem(items[card.itemId]), onKeyDown: (event: KeyboardEvent) => open(event, card.itemId) }} className={cn("group outline-none", onSelectItem && "cursor-pointer")}>
-              <rect x={card.x} y={card.y} width={CARD_WIDTH} height={CARD_HEIGHT} rx={2} strokeWidth={selected ? 1.25 : 0.75}
+              <rect x={card.x + 0.5} y={card.y + 0.5} width={layout.cardWidth - 1} height={cardHeight - 1} rx={2} strokeWidth={selected ? 1.5 : 1}
                 className={cn("fill-card group-hover:stroke-primary group-focus-visible:stroke-primary", selected ? "stroke-primary" : isShared ? "stroke-[var(--ed-purple)]" : "stroke-border")}
                 style={cardColor ? { fill: `color-mix(in srgb, var(--ed-${cardColor}) 16%, var(--card))` } : undefined} />
-              <rect x={card.x + 6} y={card.y + 8} width={CARD_WIDTH * 0.6 - 6} height={4} rx={2} className="fill-foreground/60" />
-              <rect x={card.x + 6} y={card.y + 16} width={CARD_WIDTH * 0.8 - 6} height={2.5} rx={1.25} className="fill-muted-foreground/40" />
+              <rect x={card.x + 7} y={card.y + cardHeight / 2 - 5} width={(layout.cardWidth - 14) * 0.6} height={4} rx={2} className="fill-foreground/60" />
+              <rect x={card.x + 7} y={card.y + cardHeight / 2 + 3} width={(layout.cardWidth - 14) * 0.8} height={2} rx={1} className="fill-muted-foreground/40" />
             </g>
           )
         })}
-      </svg>
+      </svg>}
     </div>
   )
 }

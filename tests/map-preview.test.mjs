@@ -9,7 +9,7 @@ const load = path => {
   runInNewContext(ts.transpileModule(readFileSync(path, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, { exports, require: name => ({
-    react: { useId: () => 'arrow', useRef: value => ({ current: value }), useState: value => [value, () => {}], useCallback: fn => fn, useEffect() {} },
+    react: { useId: () => 'arrow', useRef: value => ({ current: value }), useState: value => [value === null ? { width: 220, height: 112 } : value, () => {}], useCallback: fn => fn, useEffect() {} },
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
     '@/app/editor/graph-colors': load('app/editor/graph-colors.ts'),
     '@/lib/utils': { cn: (...args) => args.filter(Boolean).join(' ') },
