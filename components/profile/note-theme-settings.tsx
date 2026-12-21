@@ -13,6 +13,7 @@ import {
   NOTE_THEME_COLORS,
   NOTE_THEME_PRESETS,
   NOTE_THEME_RANGES,
+  noteThemeColors,
   noteThemeProps,
   parseNoteTheme,
   resolveNoteTheme,
@@ -77,10 +78,6 @@ function appPalette(): Palette {
   })) as Palette
 }
 
-function colorsOf(theme: NoteTheme): NoteTheme {
-  return { preset: theme.preset, background: theme.background, foreground: theme.foreground, accent: theme.accent }
-}
-
 export function NoteThemeSettings({ initialTheme }: { initialTheme: string | null }) {
   const [value, setValue] = useState(initialTheme)
   const [saveError, setSaveError] = useState(false)
@@ -89,10 +86,10 @@ export function NoteThemeSettings({ initialTheme }: { initialTheme: string | nul
   const inFlight = useRef(0)
   const theme = parseNoteTheme(value)
   const resolved = resolveNoteTheme(theme)
-  const kept = { size: theme.size, lineHeight: theme.lineHeight, width: theme.width }
   const isCustom = NOTE_THEME_COLORS.some(color => theme[color])
+  const custom = isCustom ? noteThemeColors(theme) : theme.custom
+  const kept = { size: theme.size, lineHeight: theme.lineHeight, width: theme.width, custom }
   const base = useMounted() ? appPalette() : DEFAULT_NOTE_PALETTE
-  const [custom, setCustom] = useState<NoteTheme | null>(() => isCustom ? colorsOf(theme) : null)
 
   const flush = () => {
     const current = pending.current
@@ -132,13 +129,8 @@ export function NoteThemeSettings({ initialTheme }: { initialTheme: string | nul
   }
 
   const setColor = (color: NoteThemeColor, hex: string) => {
-    const next = {
-      ...theme,
-      ...Object.fromEntries(NOTE_THEME_COLORS.map(key => [key, resolved[key] ?? base[key]])),
-      [color]: hex,
-    }
-    setCustom(colorsOf(next))
-    update(next)
+    const next: NoteTheme = { ...theme, [color]: hex }
+    update({ ...next, custom: noteThemeColors(next) })
   }
 
   return (

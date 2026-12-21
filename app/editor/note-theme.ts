@@ -26,8 +26,8 @@ export const NOTE_THEME_PRESETS = {
 } as const satisfies Record<string, Palette & { label: string; font?: NoteFont }>;
 
 export type NoteThemePreset = keyof typeof NOTE_THEME_PRESETS;
-export type NoteTheme = { preset?: NoteThemePreset; font?: NoteFont }
-  & Partial<Record<NoteThemeColor, string>> & Partial<Record<NoteThemeRange, number>>;
+export type NoteThemeColors = { preset?: NoteThemePreset } & Partial<Record<NoteThemeColor, string>>;
+export type NoteTheme = NoteThemeColors & { font?: NoteFont; custom?: NoteThemeColors } & Partial<Record<NoteThemeRange, number>>;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const FONT_FAMILIES: Record<NoteFont, string> = {
@@ -37,9 +37,18 @@ const FONT_FAMILIES: Record<NoteFont, string> = {
 };
 export const COLOR_VARIABLES: Record<NoteThemeColor, string> = { background: '--background', foreground: '--foreground', accent: '--primary' };
 
+export function noteThemeColors(theme: NoteTheme): NoteThemeColors | undefined {
+  if (!NOTE_THEME_COLORS.some(color => theme[color])) return undefined;
+  return { preset: theme.preset, background: theme.background, foreground: theme.foreground, accent: theme.accent };
+}
+
 export function parseNoteTheme(input: string | null | undefined): NoteTheme {
   let stored: unknown;
   try { stored = JSON.parse(input || '{}'); } catch { return {}; }
+  return readNoteTheme(stored, true);
+}
+
+function readNoteTheme(stored: unknown, withCustom: boolean): NoteTheme {
   if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
   const value = stored as Record<string, unknown>;
   const theme: NoteTheme = {};
@@ -54,6 +63,8 @@ export function parseNoteTheme(input: string | null | undefined): NoteTheme {
     const number = value[key];
     if (typeof number === 'number' && Number.isFinite(number)) theme[key] = Math.min(max, Math.max(min, number));
   }
+  const custom = withCustom ? noteThemeColors(readNoteTheme(value.custom, false)) : undefined;
+  if (custom) theme.custom = custom;
   return theme;
 }
 

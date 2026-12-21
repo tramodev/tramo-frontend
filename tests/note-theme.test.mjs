@@ -66,3 +66,19 @@ test.each([
 ])('derives the color scheme from the background of %s', (input, scheme) => {
   expect(noteThemeProps(input).style.colorScheme).toBe(scheme);
 });
+
+test('keeps a sanitized custom palette next to the active preset', () => {
+  expect(plain(parseNoteTheme(JSON.stringify({
+    preset: 'paper',
+    custom: { preset: 'nord', accent: '#ABCDEF', background: 'red', size: 20, custom: { accent: '#000000' } },
+  })))).toEqual({ preset: 'paper', custom: { preset: 'nord', accent: '#abcdef' } });
+  expect(plain(parseNoteTheme('{"custom":{"preset":"nord"}}'))).toEqual({});
+  expect(plain(noteThemeProps('{"custom":{"accent":"#abcdef"}}'))).toEqual({ className: '', style: {} });
+});
+
+test('a single custom color leaves the rest to the app palette', () => {
+  expect(plain(noteThemeProps('{"accent":"#abcdef"}'))).toEqual({
+    className: 'note-theme',
+    style: { '--primary': '#abcdef' },
+  });
+});
