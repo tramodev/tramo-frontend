@@ -12,7 +12,7 @@ interface MapPreviewProps {
   graphColors?: string | null
   activeTrailId?: string
   selectedItemId?: string
-  onSelectItem: (item: Item) => void
+  onSelectItem?: (item: Item) => void
 }
 
 type Card = { key: string; itemId: string; column: number; row: number; x: number; y: number }
@@ -97,7 +97,7 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
   const open = (event: KeyboardEvent, itemId: string) => {
     if (event.key !== "Enter" && event.key !== " ") return
     event.preventDefault()
-    onSelectItem(items[itemId])
+    onSelectItem?.(items[itemId])
   }
 
   return (
@@ -121,8 +121,8 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
           const selected = card.itemId === selectedItemId && (!activeTrailId || activeTrailId === lane.trailId)
           const isShared = (appearances.get(card.itemId)?.length ?? 0) > 1
           return (
-            <g key={card.key} role="button" tabIndex={0} aria-label={`Open note: ${items[card.itemId].title || "Untitled note"}`} aria-current={selected || undefined}
-              onClick={() => onSelectItem(items[card.itemId])} onKeyDown={event => open(event, card.itemId)} className="group cursor-pointer outline-none">
+            <g key={card.key} {...onSelectItem && { role: "button", tabIndex: 0, "aria-label": `Open note: ${items[card.itemId].title || "Untitled note"}`, "aria-current": selected || undefined,
+              onClick: () => onSelectItem(items[card.itemId]), onKeyDown: (event: KeyboardEvent) => open(event, card.itemId) }} className={cn("group outline-none", onSelectItem && "cursor-pointer")}>
               <rect x={card.x} y={card.y} width={CARD_WIDTH} height={CARD_HEIGHT} rx={2} strokeWidth={selected ? 1.25 : 0.75}
                 className={cn("fill-card group-hover:stroke-primary group-focus-visible:stroke-primary", selected ? "stroke-primary" : isShared ? "stroke-[var(--ed-purple)]" : "stroke-border")}
                 style={cardColor ? { fill: `color-mix(in srgb, var(--ed-${cardColor}) 16%, var(--card))` } : undefined} />

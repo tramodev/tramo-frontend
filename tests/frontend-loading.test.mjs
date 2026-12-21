@@ -100,18 +100,17 @@ test('an unmounted projects page ignores late request results', async () => {
   expect(s.render().some(node => node.props.role === 'alert')).toBe(false);
 });
 
-test('landing mockup uses an accessible static image without importing the graph runtime', () => {
+test('landing mockup draws the map preview without importing the graph runtime', () => {
   const source = readFileSync('components/landing/browser-mockup.tsx', 'utf8');
   expect(source).not.toContain('KnowledgeGraph');
   const mockup = load('components/landing/browser-mockup.tsx', name => ({
     'react/jsx-runtime': { jsx, jsxs: jsx },
-    'next/image': { default: 'Image' },
+    '@/components/editor/map-preview': { MapPreview: 'MapPreview' },
   })[name] ?? {});
-  const images = flatten(mockup.BrowserMockup()).filter(node => node.type === 'Image');
-  expect(images.map(image => image.props.src)).toEqual(['/landing-map-light.webp', '/landing-map-dark.webp']);
-  expect(images[0].props.className).toContain('dark:hidden');
-  expect(images[1].props.className).toContain('dark:block');
-  expect(images.every(image => image.props.alt)).toBe(true);
+  const [preview] = flatten(mockup.BrowserMockup()).filter(node => node.type === 'MapPreview');
+  expect(preview.props.trails.map(trail => trail.id)).toEqual(['bushs-vision', 'thinking-in-trails']);
+  expect(preview.props.references).toEqual({ memex: ['as-we-may-think', 'associative-trails'] });
+  expect(preview.props.selectedItemId).toBe('memex');
 });
 
 test('the graph view loads the graph runtime on demand', () => {

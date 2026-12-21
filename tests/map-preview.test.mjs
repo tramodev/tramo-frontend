@@ -53,3 +53,8 @@ test('draws one arrow per mention and dashed links between shared copies', () =>
   expect(shared).toHaveLength(1);
   expect(shared[0].props.stroke).toBe('var(--ed-purple)');
 });
+
+test('without a select handler the cards are not interactive', () => {
+  const { nodes } = render({ onSelectItem: undefined, selectedItemId: 'a' });
+  expect(nodes.some(node => node.props.role === 'button' || node.props.tabIndex !== undefined)).toBe(false);
+});

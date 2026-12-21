@@ -4,7 +4,6 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
 import {
   Undo,
   Redo,
@@ -39,6 +38,7 @@ import {
 import { Mark } from '@/components/layout/logo';
 import { SharedNoteIndicator } from '@/components/editor/shared-note-indicator';
 import { Button } from '@/components/ui/button';
+import { MapPreview } from '@/components/editor/map-preview';
 import type { Item, Trail } from '@/app/editor/types';
 
 const GRAPH_ITEMS: Record<string, Item> = {
@@ -117,6 +117,8 @@ const LOOSE_ITEMS = Object.values(GRAPH_ITEMS).map(item => ({
   title: item.title,
   linked: item.id === 'memex',
 }));
+
+const GRAPH_REFERENCES = { memex: ['as-we-may-think', 'associative-trails'] };
 
 const CONNECTIONS = [
   'Memex — As We May Think',
@@ -342,22 +344,7 @@ export const BrowserMockup: React.FC = () => {
           <div className="flex h-36 shrink-0 flex-col border-t border-border pt-2">
             <span className="mb-1 text-xs text-primary">Open map</span>
             <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-border">
-              <Image
-                src="/landing-map-light.webp"
-                alt="Two trails sharing the Memex note"
-                width={1724}
-                height={1282}
-                sizes="170px"
-                className="h-full w-full object-cover dark:hidden"
-              />
-              <Image
-                src="/landing-map-dark.webp"
-                alt="Two trails sharing the Memex note"
-                width={1392}
-                height={1056}
-                sizes="170px"
-                className="hidden h-full w-full object-cover dark:block"
-              />
+              <MapPreview trails={GRAPH_TRAILS} items={GRAPH_ITEMS} references={GRAPH_REFERENCES} activeTrailId="bushs-vision" selectedItemId="memex" />
             </div>
           </div>
           <div className="mt-auto flex items-center justify-center gap-3 border-t border-border pt-2 text-xs text-muted-foreground">
