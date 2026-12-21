@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, type KeyboardEvent } from "react"
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react"
 import type { Item, Trail } from "@/app/editor/types"
 import { GRAPH_COLORS, parseGraphColors } from "@/app/editor/graph-colors"
 import { cn } from "@/lib/utils"
@@ -21,9 +21,11 @@ const PAD = 6
 const LANE_WIDTH = 64
 const LANE_GAP = 18
 const LANE_INSET = 4
-const CARD_HEIGHT = 16
-const CARD_GAP = 8
+const CARD_HEIGHT = 26
+const CARD_GAP = 10
 const CARD_WIDTH = LANE_WIDTH - LANE_INSET * 2
+const MIN_SCALE = 0.85
+const MAX_SCALE = 1.25
 
 const laneX = (column: number) => PAD + column * (LANE_WIDTH + LANE_GAP)
 const middle = (card: Card) => card.y + CARD_HEIGHT / 2
@@ -41,6 +43,18 @@ function link(source: Card, target: Card) {
 
 export function MapPreview({ trails, items, references, graphColors, activeTrailId, selectedItemId, onSelectItem }: MapPreviewProps) {
   const arrow = useId()
+  const container = useRef<HTMLDivElement | null>(null)
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null)
+  const measure = useCallback((element: HTMLDivElement | null) => {
+    container.current = element
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      setBox(previous => previous?.width === width && previous.height === height ? previous : { width, height })
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
   const colors = parseGraphColors(graphColors)
   const lanes = trails.map(trail => ({ trailId: trail.id, ids: trail.itemIds.filter(id => items[id]) }))
   const filed = new Set(lanes.flatMap(lane => lane.ids))
@@ -69,6 +83,17 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
   const laneHeight = LANE_INSET * 2 + rows * CARD_HEIGHT + (rows - 1) * CARD_GAP
   const width = PAD * 2 + Math.max(1, lanes.length) * LANE_WIDTH + Math.max(0, lanes.length - 1) * LANE_GAP
   const height = PAD * 2 + laneHeight
+  const scale = box ? Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.min(box.width / width, box.height / height))) : 1
+  const focus = [...appearances.values()].flat().find(card => card.itemId === selectedItemId && (!activeTrailId || lanes[card.column].trailId === activeTrailId))
+  const focusKey = focus?.key
+  const focusX = focus ? (focus.x + CARD_WIDTH / 2) * scale : 0
+  const focusY = focus ? middle(focus) * scale : 0
+  useEffect(() => {
+    const element = container.current
+    if (!element || !focusKey) return
+    element.scrollLeft = focusX - element.clientWidth / 2
+    element.scrollTop = focusY - element.clientHeight / 2
+  }, [focusKey, focusX, focusY])
   const open = (event: KeyboardEvent, itemId: string) => {
     if (event.key !== "Enter" && event.key !== " ") return
     event.preventDefault()
@@ -76,8 +101,8 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
   }
 
   return (
-    <div className="h-full bg-popover p-1.5" style={{ backgroundImage: "radial-gradient(var(--border) 1px, transparent 0)", backgroundSize: "10px 10px" }}>
-      <svg role="group" aria-label="Map preview" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMin meet" className="h-full w-full">
+    <div ref={measure} className="flex h-full overflow-auto bg-popover p-1.5" style={{ backgroundImage: "radial-gradient(var(--border) 1px, transparent 0)", backgroundSize: "10px 10px" }}>
+      <svg role="group" aria-label="Map preview" viewBox={`0 0 ${width} ${height}`} width={width * scale} height={height * scale} className="mx-auto shrink-0">
         <defs>
           <marker id={arrow} viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
             <path d="M 0 0 L 6 3 L 0 6 z" className="fill-primary" />
@@ -101,8 +126,8 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
               <rect x={card.x} y={card.y} width={CARD_WIDTH} height={CARD_HEIGHT} rx={2} strokeWidth={selected ? 1.25 : 0.75}
                 className={cn("fill-card group-hover:stroke-primary group-focus-visible:stroke-primary", selected ? "stroke-primary" : isShared ? "stroke-[var(--ed-purple)]" : "stroke-border")}
                 style={cardColor ? { fill: `color-mix(in srgb, var(--ed-${cardColor}) 16%, var(--card))` } : undefined} />
-              <rect x={card.x + 5} y={card.y + 4.5} width={CARD_WIDTH * 0.6 - 5} height={2.5} rx={1.25} className="fill-foreground/60" />
-              <rect x={card.x + 5} y={card.y + 9.5} width={CARD_WIDTH * 0.8 - 5} height={1.5} rx={0.75} className="fill-muted-foreground/40" />
+              <rect x={card.x + 6} y={card.y + 8} width={CARD_WIDTH * 0.6 - 6} height={4} rx={2} className="fill-foreground/60" />
+              <rect x={card.x + 6} y={card.y + 16} width={CARD_WIDTH * 0.8 - 6} height={2.5} rx={1.25} className="fill-muted-foreground/40" />
             </g>
           )
         })}
