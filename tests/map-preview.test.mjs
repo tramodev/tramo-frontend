@@ -57,4 +57,6 @@ test('draws one arrow per mention and dashed links between shared copies', () =>
 test('without a select handler the cards are not interactive', () => {
   const { nodes } = render({ onSelectItem: undefined, selectedItemId: 'a' });
   expect(nodes.some(node => node.props.role === 'button' || node.props.tabIndex !== undefined)).toBe(false);
+  expect(nodes[0].props.className).toContain('pointer-events-none');
+  expect(nodes.some(node => node.props.className?.includes('hover:'))).toBe(false);
 });

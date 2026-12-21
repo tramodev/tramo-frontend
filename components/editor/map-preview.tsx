@@ -102,7 +102,7 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
   }
 
   return (
-    <div ref={measure} className="flex h-full overflow-auto bg-popover p-1.5" style={{ backgroundImage: "radial-gradient(var(--border) 1px, transparent 0)", backgroundSize: "10px 10px" }}>
+    <div ref={measure} className={cn("flex h-full overflow-auto bg-popover p-1.5", !onSelectItem && "pointer-events-none select-none")} style={{ backgroundImage: "radial-gradient(var(--border) 1px, transparent 0)", backgroundSize: "10px 10px" }}>
       {box && <svg role="group" aria-label="Map preview" width={width} height={laneHeight} overflow="visible" className="mx-auto shrink-0">
         <defs>
           <marker id={arrow} viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
@@ -125,7 +125,7 @@ export function MapPreview({ trails, items, references, graphColors, activeTrail
             <g key={card.key} {...onSelectItem && { role: "button", tabIndex: 0, "aria-label": `Open note: ${items[card.itemId].title || "Untitled note"}`, "aria-current": selected || undefined,
               onClick: () => onSelectItem(items[card.itemId]), onKeyDown: (event: KeyboardEvent) => open(event, card.itemId) }} className={cn("group outline-none", onSelectItem && "cursor-pointer")}>
               <rect x={card.x + 0.5} y={card.y + 0.5} width={layout.cardWidth - 1} height={cardHeight - 1} rx={2} strokeWidth={selected ? 1.5 : 1}
-                className={cn("fill-card group-hover:stroke-primary group-focus-visible:stroke-primary", selected ? "stroke-primary" : isShared ? "stroke-[var(--ed-purple)]" : "stroke-border")}
+                className={cn("fill-card", onSelectItem && "group-hover:stroke-primary group-focus-visible:stroke-primary", selected ? "stroke-primary" : isShared ? "stroke-[var(--ed-purple)]" : "stroke-border")}
                 style={cardColor ? { fill: `color-mix(in srgb, var(--ed-${cardColor}) 16%, var(--card))` } : undefined} />
               <rect x={card.x + 7} y={card.y + cardHeight / 2 - 5} width={(layout.cardWidth - 14) * 0.6} height={4} rx={2} className="fill-foreground/60" />
               <rect x={card.x + 7} y={card.y + cardHeight / 2 + 3} width={(layout.cardWidth - 14) * 0.8} height={2} rx={1} className="fill-muted-foreground/40" />
