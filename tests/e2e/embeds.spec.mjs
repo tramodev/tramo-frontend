@@ -88,7 +88,6 @@ test('mobile formatting groups fonts and alignment into shared rows', async ({ p
   const panel = page.getByRole('dialog', { name: 'Additional formatting', exact: true });
   await expect(panel).toBeFocused();
   await expect(page.getByRole('tooltip')).toHaveCount(0);
-  const font = await toolbar.getByRole('button', { name: 'Font Family', exact: true }).boundingBox();
   const size = await toolbar.getByRole('spinbutton', { name: 'Font Size', exact: true }).boundingBox();
   const color = await toolbar.getByRole('button', { name: 'Text color', exact: true }).boundingBox();
   const increase = await toolbar.getByRole('button', { name: 'Increase font size', exact: true }).boundingBox();
@@ -96,7 +95,7 @@ test('mobile formatting groups fonts and alignment into shared rows', async ({ p
   const bold = await toolbar.getByRole('button', { name: 'Format Bold', exact: true }).boundingBox();
   const italic = await toolbar.getByRole('button', { name: 'Format Italics', exact: true }).boundingBox();
   const code = await toolbar.getByRole('button', { name: 'Format Code', exact: true }).boundingBox();
-  expect(size.y).toBe(font.y);
+  expect(size.y).toBe(increase.y);
   expect(color.y).toBe(size.y);
   expect(color.x).toBeGreaterThan(increase.x);
   expect(italic.y).toBe(align.y);
@@ -356,6 +355,7 @@ test('toolbar uses one row and keeps its mode when connections toggle', async ({
   const toolbar = page.getByRole('toolbar', { name: 'Text formatting', exact: true });
   await expect(toolbar).toBeVisible();
   const modes = new Map();
+  let intermediateChecked = false;
   for (const open of [true, false]) {
     const toggle = page.getByRole('button', { name: open ? 'Connections' : 'Close connections', exact: true });
     if (await toggle.isVisible()) await toggle.click();
@@ -372,14 +372,15 @@ test('toolbar uses one row and keeps its mode when connections toggle', async ({
       }), { message: `One toolbar row at ${width}px with connections ${open}` }).toBe(true);
       if (open) modes.set(width, await toolbar.getAttribute('class'));
       else await expect(toolbar).toHaveAttribute('class', modes.get(width));
-      if (width === 1400) {
-        await expect(toolbar.getByRole('button', { name: 'Font Family', exact: true })).toBeVisible();
+      if (!intermediateChecked && (await toolbar.getAttribute('class')).includes('toolbar-intermediate')) {
+        intermediateChecked = true;
+        await expect(toolbar.getByRole('button', { name: 'Increase font size', exact: true })).toBeVisible();
         await expect(toolbar.getByRole('button', { name: 'Format Bold', exact: true })).toHaveCount(0);
         await toolbar.getByRole('button', { name: 'More formatting', exact: true }).click();
         const popup = page.getByRole('toolbar', { name: 'Additional text formatting', exact: true });
         await expect(popup.getByRole('button', { name: 'Format Bold', exact: true })).toBeVisible();
         await expect(popup.getByRole('button', { name: 'Format Code', exact: true })).toBeVisible();
-        await expect(popup.getByRole('button', { name: 'Font Family', exact: true })).toHaveCount(0);
+        await expect(popup.getByRole('button', { name: 'Increase font size', exact: true })).toHaveCount(0);
         await page.keyboard.press('Escape');
       }
       const search = toolbar.getByRole('button', { name: 'Find and replace', exact: true });
@@ -387,6 +388,7 @@ test('toolbar uses one row and keeps its mode when connections toggle', async ({
       await expect(search).toBeInViewport();
     }
   }
+  expect(intermediateChecked).toBe(true);
 });
 
 for (const path of ['/editor/embeds', '/p/embeds']) {

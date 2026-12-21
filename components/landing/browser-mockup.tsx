@@ -244,10 +244,6 @@ export const BrowserMockup: React.FC = () => {
             <span className="flex items-center gap-1 text-xs shrink-0"><Type className="w-3.5 h-3.5" />Normal<ChevronDown className="w-3 h-3" /></span>
             <span className="contents @max-[37rem]/editor:hidden">
             <span className="h-3.5 w-px shrink-0 bg-border" />
-            <span className="flex items-center gap-1 text-xs font-medium shrink-0">
-              Arial
-              <ChevronDown className="w-3 h-3" />
-            </span>
             <span className="flex items-center gap-0.5 text-xs font-medium shrink-0">
               <ChevronDown className="w-3 h-3" />
               15

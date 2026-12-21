@@ -318,15 +318,15 @@ test('toolbar reduces when its full row does not fit and expands when space retu
   expect(intermediate.props.className).toContain('toolbar-intermediate');
   const inlinePopup = find(intermediate, 'PopoverContent');
   expect(elements(inlinePopup).some(node => node.props?.label === 'Format Bold')).toBe(true);
-  expect(elements(inlinePopup).some(node => node.props?.label === 'Font Family')).toBe(false);
-  expect(elements(intermediate).some(node => node.props?.label === 'Font Family')).toBe(true);
+  expect(elements(inlinePopup).some(node => node.props?.label === 'Increase font size')).toBe(false);
+  expect(elements(intermediate).some(node => node.props?.label === 'Increase font size')).toBe(true);
   container.clientWidth = 663;
   resize();
   let tree = render();
   expect(tree.props.className).toContain('toolbar-compact');
   const popup = find(tree, 'PopoverContent');
   expect(elements(popup).find(node => node.props?.['aria-label'] === 'Additional text formatting').props.loop).toBe(true);
-  expect(elements(popup).some(node => node.props?.label === 'Font Family')).toBe(true);
+  expect(elements(popup).some(node => node.props?.label === 'Increase font size')).toBe(true);
   expect(elements(popup).some(node => node.props?.label === 'Format Bold')).toBe(true);
   expect(elements(tree).filter(node => node.props?.label === 'Format Bold')).toHaveLength(1);
   for (const label of ['Undo', 'Redo', 'Insert Link', 'Insert', 'Find and replace']) {
@@ -340,7 +340,7 @@ test('toolbar reduces when its full row does not fit and expands when space retu
   tree = render();
   expect(tree.props.className).toBe('toolbar');
   expect(find(tree, 'PopoverContent')).toBeUndefined();
-  expect(elements(tree).some(node => node.props?.label === 'Font Family')).toBe(true);
+  expect(elements(tree).some(node => node.props?.label === 'Increase font size')).toBe(true);
   resize();
   container.clientWidth = 815;
   resize();
@@ -349,7 +349,7 @@ test('toolbar reduces when its full row does not fit and expands when space retu
   expect(disconnected).toBe(true);
 });
 
-test('font changes preserve DOM focus inside a looping toolbar', () => {
+test('font size changes preserve DOM focus inside a looping toolbar', () => {
   const updates = [], styles = [];
   const selection = {};
   const Toolbar = load('app/editor/plugins/ToolbarPlugin.tsx', {
@@ -360,13 +360,10 @@ test('font changes preserve DOM focus inside a looping toolbar', () => {
     './ImagesPlugin': {}, './FloatingLinkEditorPlugin': {}, './FindReplacePlugin': {}, './EquationsPlugin': {}, './MusicPlugin': {},
   }).default;
   const tree = Toolbar({});
-  const elements = element => !element || typeof element !== 'object' ? [] : [element, ...[element.props?.children].flat().flatMap(elements)];
-  const font = elements(tree).find(node => node.props?.style?.fontFamily === 'Georgia');
   const input = find(tree, 'input');
-  font.props.onSelect();
   input.props.onBlur({ target: { value: '24' } });
-  expect(styles).toEqual([[selection, { 'font-family': 'Georgia' }], [selection, { 'font-size': '24px' }]]);
-  expect(updates).toEqual([{ tag: 'skip-dom-selection' }, { tag: 'skip-dom-selection' }]);
+  expect(styles).toEqual([[selection, { 'font-size': '24px' }]]);
+  expect(updates).toEqual([{ tag: 'skip-dom-selection' }]);
   expect(tree.props.loop).toBe(true);
 });
 
