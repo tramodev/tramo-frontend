@@ -72,10 +72,11 @@ export function ProjectEditor({ routeProjectId, user }: { routeProjectId: string
     const entries = Object.entries(variables);
     for (const [name, value] of entries) root.style.setProperty(name, String(value));
     if (className) root.classList.add(className);
-    const previous = colorScheme ? { dark: root.classList.contains('dark'), colorScheme: root.style.colorScheme } : null;
+    const previous = colorScheme ? { dark: root.classList.contains('dark'), light: root.classList.contains('light'), colorScheme: root.style.colorScheme } : null;
     const enforce = () => {
       if (!colorScheme) return;
       if (root.classList.contains('dark') !== (colorScheme === 'dark')) root.classList.toggle('dark', colorScheme === 'dark');
+      if (root.classList.contains('light') !== (colorScheme === 'light')) root.classList.toggle('light', colorScheme === 'light');
       if (root.style.colorScheme !== colorScheme) root.style.colorScheme = colorScheme;
     };
     const observer = colorScheme ? new MutationObserver(enforce) : null;
@@ -89,6 +90,7 @@ export function ProjectEditor({ routeProjectId, user }: { routeProjectId: string
       if (className) root.classList.remove(className);
       if (previous) {
         root.classList.toggle('dark', appTheme.current ? appTheme.current === 'dark' : previous.dark);
+        root.classList.toggle('light', appTheme.current ? appTheme.current === 'light' : previous.light);
         root.style.colorScheme = appTheme.current ?? previous.colorScheme;
       }
     };
