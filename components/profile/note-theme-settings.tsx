@@ -86,6 +86,7 @@ export function NoteThemeSettings({ initialTheme }: { initialTheme: string | nul
   const [saveError, setSaveError] = useState(false)
   const saved = useRef(initialTheme)
   const pending = useRef<{ timer: ReturnType<typeof setTimeout>; next: string } | null>(null)
+  const inFlight = useRef(0)
   const theme = parseNoteTheme(value)
   const resolved = resolveNoteTheme(theme)
   const kept = { size: theme.size, lineHeight: theme.lineHeight, width: theme.width, font: theme.font }
@@ -98,6 +99,7 @@ export function NoteThemeSettings({ initialTheme }: { initialTheme: string | nul
     if (!current) return
     clearTimeout(current.timer)
     pending.current = null
+    inFlight.current++
     void setNoteThemePreference(current.next).then(result => {
       if (result.error) {
         setValue(saved.current)
@@ -105,11 +107,21 @@ export function NoteThemeSettings({ initialTheme }: { initialTheme: string | nul
         return
       }
       saved.current = current.next
-    })
+    }).finally(() => { inFlight.current-- })
   }
   const flushRef = useRef(flush)
   useEffect(() => { flushRef.current = flush })
-  useEffect(() => () => flushRef.current(), [])
+  useEffect(() => {
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      flushRef.current()
+      if (inFlight.current) { event.preventDefault(); event.returnValue = "" }
+    }
+    window.addEventListener("beforeunload", beforeUnload)
+    return () => {
+      window.removeEventListener("beforeunload", beforeUnload)
+      flushRef.current()
+    }
+  }, [])
 
   const update = (next: NoteTheme) => {
     const serialized = JSON.stringify(next)
