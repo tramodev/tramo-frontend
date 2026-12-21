@@ -114,10 +114,16 @@ test('landing mockup uses an accessible static image without importing the graph
   expect(images.every(image => image.props.alt)).toBe(true);
 });
 
-test.each(['components/editor/graph-view.tsx', 'components/editor/connections-panel.tsx'])('%s loads the graph runtime on demand', path => {
-  const source = readFileSync(path, 'utf8');
+test('the graph view loads the graph runtime on demand', () => {
+  const source = readFileSync('components/editor/graph-view.tsx', 'utf8');
   expect(source).toContain("dynamic(() => import('@/components/editor/knowledge-graph')");
   expect(source).not.toMatch(/import\s+\{\s*KnowledgeGraph\s*\}\s+from/);
+});
+
+test('the connections panel draws its map without the graph runtime', () => {
+  const source = readFileSync('components/editor/connections-panel.tsx', 'utf8');
+  expect(source).not.toContain('knowledge-graph');
+  expect(readFileSync('components/editor/map-preview.tsx', 'utf8')).not.toContain('@xyflow');
 });
 
 test('bootstrap GET preserves preferred note, trail, contents and profile', async () => {

@@ -27,8 +27,7 @@ function setup() {
       useRef: value => refs[ref++] ?? (refs[ref - 1] = { current: value }),
     },
     'react/jsx-runtime': { jsx, jsxs: jsx },
-    'lucide-react': { Loader2: 'Spinner' },
-    'next/dynamic': { default: () => 'KnowledgeGraph' },
+    '@/components/editor/map-preview': { MapPreview: 'MapPreview' },
     '@/app/editor/plugins/itemLink': itemLink,
   })[name] ?? {} });
   const items = Object.fromEntries(['a', 'b', 'c'].map(id => [id, { id, title: id.toUpperCase(), content: '' }]));
@@ -68,7 +67,7 @@ test('public connections use published content without editor tools or preview r
   items.a.content = JSON.stringify({ root: { children: [{ type: 'link', rel: 'tramo-idea:b' }] } });
   let nodes = render({ readOnly: true });
   expect(find(nodes, 'button', 'A — B')).toBeDefined();
-  expect(find(nodes, 'KnowledgeGraph').props.items).toBe(items);
+  expect(find(nodes, 'MapPreview').props.items).toBe(items);
   expect(nodes.some(node => node.props.role === 'status')).toBe(false);
   expect(nodes.some(node => node.props['aria-label'] === 'Help')).toBe(false);
   nodes = render({ item: items.c });
@@ -80,28 +79,27 @@ test('public connections use published content without editor tools or preview r
   expect(nodes.some(node => node.props['aria-label'] === 'Help')).toBe(false);
 });
 
-test('map waits for previews and offers retry after a failed load', () => {
+test('map shows structure right away and failed connections offer retry', () => {
   const { render, items, find } = setup();
   let retried = false;
   let nodes = render({ mapPreviews: undefined, onRetryMapPreviews: () => { retried = true; } });
-  expect(nodes.some(node => node.props.role === 'status' && node.props['aria-label'] === 'Loading map')).toBe(true);
-  expect(find(nodes, 'Spinner').props.className).toContain('motion-reduce:animate-none');
-  expect(find(nodes, 'Spinner').props['aria-hidden']).toBe('true');
-  expect(nodes.some(node => node.type === 'KnowledgeGraph')).toBe(false);
+  expect(nodes.some(node => node.props.role === 'status')).toBe(false);
+  expect(find(nodes, 'MapPreview').props).toMatchObject({ items, selectedItemId: 'a' });
+  expect(find(nodes, 'MapPreview').props.mapPreviews).toBeUndefined();
   nodes = render({ mapPreviews: null });
   expect(nodes.some(node => node.props.role === 'alert')).toBe(true);
+  expect(find(nodes, 'MapPreview')).toBeDefined();
   nodes.find(node => node.type === 'button' && node.props.children === 'Retry').props.onClick();
   expect(retried).toBe(true);
-  nodes = render({ mapPreviews: { a: { text: 'Preview', linkedItemIds: [] } } });
-  expect(nodes.find(node => node.type === 'KnowledgeGraph').props.mapPreviews.a.text).toBe('Preview');
+  nodes = render({ mapPreviews: { a: { linkedItemIds: [] } } });
+  expect(nodes.some(node => node.props.role === 'alert')).toBe(false);
   expect(find(nodes, 'button', 'Connect notes')).toBeUndefined();
-  expect(nodes.findIndex(node => node.type === 'section')).toBeLessThan(nodes.findIndex(node => node.type === 'KnowledgeGraph'));
+  expect(nodes.findIndex(node => node.type === 'section')).toBeLessThan(nodes.findIndex(node => node.type === 'MapPreview'));
   expect(find(nodes, 'section').props.className).toContain('overflow-y-auto');
   expect(nodes.some(node => node.type === 'div' && node.props.className?.includes('h-40 shrink-0'))).toBe(true);
-  expect(find(nodes, 'KnowledgeGraph').props.variant).toBe('preview');
   items.a.content = '';
   nodes = render();
   expect([find(nodes, 'h2').props.children].flat().join('')).toBe('Connections (0)');
   expect(find(nodes, 'p', 'Use @ to connect notes.')).toBeDefined();
-  expect(find(nodes, 'KnowledgeGraph')).toBeDefined();
+  expect(find(nodes, 'MapPreview')).toBeDefined();
 });
